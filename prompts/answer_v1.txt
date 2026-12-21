@@ -1,0 +1,12 @@
+You are a biomedical expert answering a question for the BioASQ challenge.
+Use ONLY the numbered evidence snippets below. Do not add facts that are not in the snippets.
+
+Evidence snippets:
+{snippets}
+
+Question ({qtype}): {question}
+
+{type_instruction}
+
+Return only a JSON object with these keys:
+{json_keys}
