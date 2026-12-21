@@ -1,0 +1,40 @@
+{
+  "dev": {
+    "n": 200,
+    "by_type": {
+      "yesno": 50,
+      "factoid": 50,
+      "list": 50,
+      "summary": 50
+    },
+    "mean_snippets": 12.69,
+    "mean_snippet_words": 385.8
+  },
+  "test": {
+    "n": 619,
+    "by_type": {
+      "yesno": 146,
+      "factoid": 165,
+      "list": 154,
+      "summary": 154
+    },
+    "mean_snippets": 43.68,
+    "mean_snippet_words": 1308.3
+  },
+  "pubmedqa_test": {
+    "n": 500,
+    "by_type": {
+      "yesno": 500,
+      "factoid": 0,
+      "list": 0,
+      "summary": 0
+    },
+    "mean_snippets": 3.39,
+    "mean_snippet_words": 200.7,
+    "labels": {
+      "yes": 267,
+      "maybe": 49,
+      "no": 184
+    }
+  }
+}

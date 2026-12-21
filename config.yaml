@@ -1,0 +1,23 @@
+seed: 13
+
+data:
+  bioasq_path: data/bioasq/15b/BioASQ-training15b/training15b.json
+  # Older release, used only to tell which questions are new (time split).
+  bioasq_old_path: data/bioasq/13b/BioASQ-training13b/training13b.json
+  pubmedqa_dir: data/pubmedqa
+  splits_dir: splits
+
+splits:
+  dev_per_type: 50        # 4 types x 50 = 200 dev questions, sampled from the older pool
+  pubmedqa_test_n: 500
+
+models:
+  ollama_url: http://localhost:11434
+  generators: [qwen2.5:7b, llama3.1:8b, mistral:7b]
+  nli: MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli
+
+generation:
+  temperature: 0.0
+  num_ctx: 8192
+  sample_temperature: 0.7
+  sample_seeds: [1, 2, 3, 4]
