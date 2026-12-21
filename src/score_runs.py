@@ -60,3 +60,19 @@ if __name__ == "__main__":
               f"words={s['words']['mean']:.1f} yn_acc={s.get('yesno_acc', {}).get('mean', float('nan')):.3f} "
               f"MRR={s.get('factoid_rr', {}).get('mean', float('nan')):.3f} listF1={s.get('list_f1', {}).get('mean', float('nan')):.3f} "
               f"lat={s['latency_s']['mean']:.2f}s parse_fail={s['parse_fail']}")
+
+
+def build_ensemble(runs: list[str], out_name: str) -> None:
+    """Combine per-model runs (same split) into outputs/<out_name>.jsonl with the B2 rule."""
+    from .ensemble import combine
+    by_q = {}
+    for name in runs:
+        for r in load_run(name):
+            by_q.setdefault(r["qid"], []).append(r)
+    with open(ROOT / "outputs" / f"{out_name}.jsonl", "w") as f:
+        for qid in sorted(by_q):
+            recs = by_q[qid]
+            assert len(recs) == len(runs), qid
+            c = combine(recs)
+            c.update(parsed_ok=all(r["parsed_ok"] for r in recs), key=f"{qid}|ensemble")
+            f.write(json.dumps(c) + "\n")

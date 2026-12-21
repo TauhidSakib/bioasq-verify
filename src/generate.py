@@ -21,13 +21,21 @@ OUT = ROOT / "outputs"
 
 def ollama(model: str, prompt: str, cfg: dict, temperature: float, seed: int,
            fmt: str | None = "json", num_ctx: int | None = None) -> dict:
-    opts = {"temperature": temperature, "seed": seed, "num_ctx": num_ctx or cfg["generation"]["num_ctx"]}
+    opts = {"temperature": temperature, "seed": seed, "num_ctx": num_ctx or cfg["generation"]["num_ctx"],
+            "num_predict": cfg["generation"].get("max_tokens", 1024)}
     body = {"model": model, "prompt": prompt, "stream": False, "options": opts}
     if fmt:
         body["format"] = fmt
     t = time.time()
-    r = requests.post(f"{cfg['models']['ollama_url']}/api/generate", json=body, timeout=900)
-    r.raise_for_status()
+    for attempt in range(3):  # retry on timeouts / dropped connections (same seed, same output)
+        try:
+            r = requests.post(f"{cfg['models']['ollama_url']}/api/generate", json=body, timeout=300)
+            r.raise_for_status()
+            break
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == 2:
+                raise
+            time.sleep(10)
     j = r.json()
     return {"text": j["response"], "latency_s": round(time.time() - t, 3),
             "prompt_tokens": j.get("prompt_eval_count"), "output_tokens": j.get("eval_count")}
@@ -41,7 +49,10 @@ def build_prompt(q: dict, snippets: list[str], version: str = "v1") -> str:
     tmpl = (ROOT / "prompts" / f"answer_{version}.txt").read_text()
     types = yaml.safe_load((ROOT / "prompts" / f"answer_{version}_types.yaml").read_text())
     t = types[q["type"]]
-    ctx = "\n".join(f"[{i + 1}] {s}" for i, s in enumerate(snippets))
+    if version in ("v1", "v2"):
+        ctx = "\n".join(f"[{i + 1}] {s}" for i, s in enumerate(snippets))
+    else:  # v3+: unnumbered bullets, so models do not cite snippet numbers
+        ctx = "\n".join(f"- {s}" for s in snippets)
     return tmpl.format(snippets=ctx, qtype=q["type"], question=q["question"],
                        type_instruction=t["instruction"], json_keys=t["keys"])
 

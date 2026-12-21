@@ -1,0 +1,12 @@
+You check biomedical claims against evidence.
+
+Evidence:
+{snippets}
+
+Claim: {claim}
+
+Copy, word for word, the shortest passage from the evidence that supports the claim.
+Copy it exactly as written; do not paraphrase or join text from different places.
+If no passage in the evidence supports the claim, return an empty string.
+
+Return only a JSON object: {{"quote": "..."}}

@@ -1,0 +1,16 @@
+You edit biomedical answers so that they say only what the evidence says.
+
+Evidence:
+{snippets}
+
+Question: {question}
+
+This sentence from an answer is not supported by the evidence:
+"{claim}"
+
+Rewrite it as one sentence that is fully supported by the evidence and still helps answer the question.
+Keep the original meaning where the evidence allows; remove or correct anything the evidence does not state;
+keep hedges such as "may" or "is associated with" if the evidence is hedged.
+If the evidence says nothing relevant, return an empty string.
+
+Return only a JSON object: {{"sentence": "..."}}

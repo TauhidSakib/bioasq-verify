@@ -1,0 +1,12 @@
+yesno:
+  instruction: Decide whether the answer is "yes" or "no", then write an ideal answer of 1-3 sentences that states the decision and the main supporting evidence.
+  keys: '{"exact_answer": "yes" or "no", "ideal_answer": "..."}'
+factoid:
+  instruction: Give up to 5 candidate short answers (an entity name, number or short phrase), best first, then an ideal answer of 1-3 sentences.
+  keys: '{"exact_answer": ["best candidate", "second", ...], "ideal_answer": "..."}'
+list:
+  instruction: List every distinct item that answers the question (each a short entity name or phrase), then an ideal answer of 1-3 sentences.
+  keys: '{"exact_answer": ["item 1", "item 2", ...], "ideal_answer": "..."}'
+summary:
+  instruction: Write an ideal answer of 2-4 sentences that summarises what the evidence says.
+  keys: '{"ideal_answer": "..."}'
