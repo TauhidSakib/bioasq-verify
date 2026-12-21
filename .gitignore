@@ -1,0 +1,12 @@
+# BioASQ data is licensed: never commit it
+data/
+*.zip
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+hf_cache/
+# cached generations contain BioASQ snippet text (licensed data): keep local
+outputs/*.jsonl
