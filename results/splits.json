@@ -21,6 +21,17 @@
     "mean_snippets": 43.68,
     "mean_snippet_words": 1308.3
   },
+  "test_b3": {
+    "n": 200,
+    "by_type": {
+      "yesno": 50,
+      "factoid": 50,
+      "list": 50,
+      "summary": 50
+    },
+    "mean_snippets": 40.98,
+    "mean_snippet_words": 1228.0
+  },
   "pubmedqa_test": {
     "n": 500,
     "by_type": {

@@ -77,7 +77,7 @@ class NLI:
     def entail_probs(self, premises: list[str], hypotheses: list[str], batch: int = 16) -> list[float]:
         out = []
         for i in range(0, len(premises), batch):
-            enc = self.tok(premises[i:i + batch], hypotheses[i:i + batch], truncation="only_first",
+            enc = self.tok(premises[i:i + batch], hypotheses[i:i + batch], truncation="longest_first",
                            max_length=512, padding=True, return_tensors="pt").to(self.device)
             with self.torch.no_grad():
                 p = self.torch.softmax(self.model(**enc).logits.float(), -1)[:, self.ent]

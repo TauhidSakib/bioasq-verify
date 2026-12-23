@@ -16,4 +16,6 @@ All tuning is on the **dev** split only. Test runs are logged at the bottom with
 | rewrite_v1 | 2026-12-22 | M2 rewrite prompt, first version. | – |
 
 ## Test runs
-(none yet)
+| When | Run | Prompt | Note |
+|---|---|---|---|
+| 2026-12-23 | test_b1_{qwen,llama,mistral}_v3 (generation only) | answer_v3 (frozen) | Generated after v3 freeze; test scores not inspected until judge settings are frozen on dev. |

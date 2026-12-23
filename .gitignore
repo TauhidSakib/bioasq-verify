@@ -10,3 +10,4 @@ __pycache__/
 hf_cache/
 # cached generations contain BioASQ snippet text (licensed data): keep local
 outputs/*.jsonl
+annotation/claims_to_label.csv

@@ -97,6 +97,11 @@ def build_splits(cfg: dict | None = None) -> None:
     sd = ROOT / cfg["data"]["splits_dir"]
     sd.mkdir(exist_ok=True)
     splits = make_bioasq_splits(cfg)
+    # B3 context-length sweep runs on a seeded 50-per-type subset of test (compute limit).
+    rng = random.Random(cfg["seed"] + 1)
+    raw = {q["id"]: q for q in load_bioasq_raw(cfg["data"]["bioasq_path"])}
+    splits["test_b3"] = sorted(i for t in TYPES for i in rng.sample(
+        [x for x in splits["test"] if raw[x]["type"] == t], cfg["splits"]["b3_per_type"]))
     splits["pubmedqa_test"] = make_pubmedqa_split(cfg, load_pubmedqa(cfg))
     for name, ids in splits.items():
         (sd / f"{name}.txt").write_text("\n".join(ids) + "\n")
@@ -116,7 +121,7 @@ def load_split(name: str, cfg: dict | None = None) -> list[dict]:
 def split_table(cfg: dict | None = None) -> dict:
     cfg = cfg or load_config()
     table = {}
-    for name in ["dev", "test", "pubmedqa_test"]:
+    for name in ["dev", "test", "test_b3", "pubmedqa_test"]:
         qs = load_split(name, cfg)
         c = Counter(q["type"] for q in qs)
         table[name] = {

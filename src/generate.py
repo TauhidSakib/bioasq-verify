@@ -89,11 +89,15 @@ def load_cache(path: Path) -> dict:
 
 
 def run(split: str, model: str, k: int | None, run_name: str, prompt_version: str = "v1",
-        temperature: float | None = None, seed: int | None = None, limit: int | None = None) -> Path:
+        temperature: float | None = None, seed: int | None = None, limit: int | None = None,
+        types: list[str] | None = None) -> Path:
     cfg = load_config()
     temperature = cfg["generation"]["temperature"] if temperature is None else temperature
     seed = cfg["seed"] if seed is None else seed
-    qs = load_split(split, cfg)[:limit] if limit else load_split(split, cfg)
+    qs = load_split(split, cfg)
+    if types:
+        qs = [q for q in qs if q["type"] in types]
+    qs = qs[:limit] if limit else qs
     OUT.mkdir(exist_ok=True)
     path = OUT / f"{run_name}.jsonl"
     cache = load_cache(path)
@@ -131,5 +135,6 @@ if __name__ == "__main__":
     ap.add_argument("--temperature", type=float, default=None)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--types", nargs="*", default=None, help="only these question types")
     a = ap.parse_args()
-    run(a.split, a.model, a.k, a.run, a.prompt, a.temperature, a.seed, a.limit)
+    run(a.split, a.model, a.k, a.run, a.prompt, a.temperature, a.seed, a.limit, a.types)
