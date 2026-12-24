@@ -37,8 +37,18 @@ def ollama(model: str, prompt: str, cfg: dict, temperature: float, seed: int,
                 raise
             time.sleep(10)
     j = r.json()
-    return {"text": j["response"], "latency_s": round(time.time() - t, 3),
-            "prompt_tokens": j.get("prompt_eval_count"), "output_tokens": j.get("eval_count")}
+    out = {"text": j["response"], "latency_s": round(time.time() - t, 3),
+           "prompt_tokens": j.get("prompt_eval_count"), "output_tokens": j.get("eval_count")}
+    time.sleep(_cooldown())  # thermal pause; not counted in latency
+    return out
+
+
+def _cooldown() -> float:
+    """Seconds to idle after each call. Re-read from config.yaml so it can be changed mid-run."""
+    try:
+        return float(yaml.safe_load((ROOT / "config.yaml").read_text())["generation"].get("cooldown_s", 0))
+    except Exception:
+        return 0.0
 
 
 def context_tokens_estimate(text: str) -> int:
