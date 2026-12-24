@@ -47,3 +47,11 @@ def test_abstain_vote_and_curve():
     assert vote("factoid", [["IL-6", "x"], ["il 6"], ["TNF"], ["IL6"]])[:2] == ("il 6", 2)
     curve = coverage_curve([{"agreement": 4, "correct": 1}, {"agreement": 2, "correct": 0}])
     assert curve[0]["coverage"] == 1.0 and curve[2]["coverage"] == 0.5 and curve[2]["selective_accuracy"] == 1.0
+
+
+def test_agreement_metrics():
+    from src.judge_agreement import agreement
+    a = agreement([True, True, False, False], [True, True, False, False])
+    assert a["accuracy"] == 1.0 and a["kappa"] == 1.0 and a["unsup_recall"] == 1.0
+    b = agreement([True, False, True, False], [True, True, False, False])
+    assert b["accuracy"] == 0.5 and abs(b["kappa"]) < 1e-9
