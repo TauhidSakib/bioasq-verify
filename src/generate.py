@@ -27,15 +27,21 @@ def ollama(model: str, prompt: str, cfg: dict, temperature: float, seed: int,
     if fmt:
         body["format"] = fmt
     t = time.time()
-    for attempt in range(3):  # retry on timeouts / dropped connections (same seed, same output)
+    for attempt in range(5):  # retry on timeouts, dropped connections and Ollama 5xx (same seed, same output)
         try:
             r = requests.post(f"{cfg['models']['ollama_url']}/api/generate", json=body, timeout=300)
+            if r.status_code >= 500 and "token repeat limit" in r.text:
+                # deterministic degenerate loop: retrying gives the same result; record as empty output
+                return {"text": "", "latency_s": round(time.time() - t, 3), "prompt_tokens": None,
+                        "output_tokens": None, "error": "token_repeat_limit"}
+            if r.status_code >= 500:
+                raise requests.ConnectionError(f"ollama {r.status_code}: {r.text[:200]}")
             r.raise_for_status()
             break
         except (requests.Timeout, requests.ConnectionError):
-            if attempt == 2:
+            if attempt == 4:
                 raise
-            time.sleep(10)
+            time.sleep(15 * (attempt + 1))
     j = r.json()
     out = {"text": j["response"], "latency_s": round(time.time() - t, 3),
            "prompt_tokens": j.get("prompt_eval_count"), "output_tokens": j.get("eval_count")}

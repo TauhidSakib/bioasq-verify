@@ -1,0 +1,73 @@
+{
+  "claude_verdict+quote": {
+    "A": {
+      "n": 98,
+      "accuracy": 0.9489795918367347,
+      "kappa": 0.7093712930011866,
+      "unsup_precision": 0.6363636363636364,
+      "unsup_recall": 0.875,
+      "unsup_f1": 0.7368421052631579,
+      "judge_support_rate": 0.8877551020408163,
+      "human_support_rate": 0.9183673469387755
+    },
+    "B": {
+      "n": 99,
+      "accuracy": 0.8888888888888888,
+      "kappa": 0.5813148788927333,
+      "unsup_precision": 0.5555555555555556,
+      "unsup_recall": 0.7692307692307693,
+      "unsup_f1": 0.6451612903225806,
+      "judge_support_rate": 0.8181818181818182,
+      "human_support_rate": 0.8686868686868687
+    },
+    "all": {
+      "n": 197,
+      "accuracy": 0.9187817258883249,
+      "kappa": 0.634847080630213,
+      "unsup_precision": 0.5862068965517241,
+      "unsup_recall": 0.8095238095238095,
+      "unsup_f1": 0.68,
+      "judge_support_rate": 0.8527918781725888,
+      "human_support_rate": 0.8934010152284264
+    }
+  },
+  "claude_verdict_only": {
+    "A": {
+      "n": 98,
+      "accuracy": 0.9489795918367347,
+      "kappa": 0.7093712930011866,
+      "unsup_precision": 0.6363636363636364,
+      "unsup_recall": 0.875,
+      "unsup_f1": 0.7368421052631579,
+      "judge_support_rate": 0.8877551020408163,
+      "human_support_rate": 0.9183673469387755
+    },
+    "B": {
+      "n": 99,
+      "accuracy": 0.898989898989899,
+      "kappa": 0.608386075949367,
+      "unsup_precision": 0.5882352941176471,
+      "unsup_recall": 0.7692307692307693,
+      "unsup_f1": 0.6666666666666667,
+      "judge_support_rate": 0.8282828282828283,
+      "human_support_rate": 0.8686868686868687
+    },
+    "all": {
+      "n": 197,
+      "accuracy": 0.9238578680203046,
+      "kappa": 0.6514096968267074,
+      "unsup_precision": 0.6071428571428571,
+      "unsup_recall": 0.8095238095238095,
+      "unsup_f1": 0.6938775510204083,
+      "judge_support_rate": 0.8578680203045685,
+      "human_support_rate": 0.8934010152284264
+    }
+  },
+  "cost": {
+    "calls": 200,
+    "total_cost_usd_list_price": 4.0117102000000004,
+    "output_tokens": 22271,
+    "quote_found": 199,
+    "fuzzy": 0
+  }
+}

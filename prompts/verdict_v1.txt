@@ -1,0 +1,15 @@
+You check whether a biomedical claim is supported by the evidence.
+
+Evidence:
+{snippets}
+
+Claim: {claim}
+
+Decide using ONLY the evidence, not your own knowledge.
+- "supported": the evidence states the claim or clearly implies it (it may combine several evidence sentences).
+- "not_supported": the evidence does not state it, contradicts it, reverses a direction (A causes B vs B causes A),
+  changes a number or entity, makes a hedged finding ("may", "is associated with") sound certain, or adds details
+  the evidence does not give.
+Also copy, word for word, the evidence passage that matters most for your decision.
+
+Return only a JSON object: {{"verdict": "supported" or "not_supported", "quote": "..."}}
