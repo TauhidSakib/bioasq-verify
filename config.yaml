@@ -28,4 +28,5 @@ generation:
 # Support judges (see prompts/CHANGELOG.md "Judge choice" and results/judge_backtest.json)
 judges:
   eval:     {kind: claude, model: claude-haiku-5-5, cache: judge_claude_eval}   # measures support only
-  filter:   {kind: minicheck, cache: judge_minicheck_filter}                    # used inside M1/M2 (tentative)
+  filter:   {kind: claude, model: claude-sonnet-5-5, cache: judge_claude_filter}  # used inside M1/M2 only
+  filter_local: {kind: minicheck, cache: judge_minicheck_filter}             # planned; Ollama was contended

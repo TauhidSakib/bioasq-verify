@@ -1,1 +1,121 @@
-"""report_table.py — placeholder, implemented in later steps."""
+"""All README/REPORT numbers, printed from results/*.json into results/tables.md (nothing typed by hand)."""
+from __future__ import annotations
+
+import json
+
+from .data_load import ROOT
+from .figures import label
+
+
+def _load(name):
+    p = ROOT / "results" / f"{name}.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def ci(d, nd=3, pct=False):
+    if not d:
+        return "–"
+    f = (lambda v: f"{100 * v:.1f}") if pct else (lambda v: f"{v:.{nd}f}")
+    return f"{f(d['mean'])} [{f(d['lo'])}, {f(d['hi'])}]"
+
+
+def diff(d, nd=4):
+    if not d:
+        return "–"
+    sig = "" if d["significant"] else " (n.s.)"
+    return f"{d['mean']:+.{nd}f} [{d['lo']:+.{nd}f}, {d['hi']:+.{nd}f}]{sig}"
+
+
+def main_table(name, title):
+    d = _load(name)
+    if not d:
+        return []
+    out = [f"### {title}", "",
+           f"Baseline for paired differences: `{d['baseline']}`. EVAL judge: {d['judge']['model']} "
+           f"(see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.", "",
+           "| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | "
+           "ROUGE-2 | ROUGE-SU4 | Words | ΔSU4 vs baseline | ΔUnsupported / answer |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for run, s in d["systems"].items():
+        p = s.get("paired_vs_baseline", {})
+        out.append(f"| {label(run)} | {s['n']} | {ci(s['support_rate'])} | {ci(s['fully_sup'], pct=True)} | "
+                   f"{ci(s['unsup_per_q'], 2)} | {100 * s['fallback_rate']['mean']:.1f} | {s['rouge2']['mean']:.4f} | "
+                   f"{ci(s['rouge_su4'], 4)} | {s['words']['mean']:.1f} | {diff(p.get('rouge_su4'))} | "
+                   f"{diff(p.get('n_unsup'), 3)} |")
+    out += ["", "Exact answers (unchanged by M1/M2, which edit only the ideal answer):", "",
+            "| System | Yes/no acc | Yes/no macro-F1 | Factoid strict | Factoid MRR | List F1 |", "|---|---|---|---|---|---|"]
+    for run, s in d["systems"].items():
+        if "_m1_" in run or "_m2_" in run:
+            continue
+        out.append(f"| {label(run)} | {ci(s.get('yesno_acc'))} | {ci(s.get('yesno_macro_f1'))} | "
+                   f"{ci(s.get('factoid_strict'))} | {ci(s.get('factoid_rr'))} | {ci(s.get('list_f1'))} |")
+    cost = sum(s.get("eval_judge_cost_usd", 0) for s in d["systems"].values())
+    out += ["", f"Logged list-price cost of EVAL-judge calls for these systems' claims: ${cost:.2f} "
+                f"(shared claims counted once per system).", ""]
+    return out
+
+
+def b3_table():
+    d = _load("b3_test")
+    if not d:
+        return []
+    out = ["### B3: context length (llama3.1:8b, test subset)", "",
+           "| Snippets | n | Support rate | Unsupported / answer | ROUGE-SU4 | Words | ΔSU4 vs k=5 | ΔUnsupported vs k=5 |",
+           "|---|---|---|---|---|---|---|---|"]
+    for run, s in d["systems"].items():
+        k = run.rsplit("_k", 1)[1] if "_k" in run else "all gold"
+        p = s.get("paired_vs_baseline", {})
+        out.append(f"| {k} | {s['n']} | {ci(s['support_rate'])} | {ci(s['unsup_per_q'], 2)} | {ci(s['rouge_su4'], 4)} | "
+                   f"{s['words']['mean']:.1f} | {diff(p.get('rouge_su4'))} | {diff(p.get('n_unsup'), 3)} |")
+    return out + [""]
+
+
+def m3_table():
+    d = _load("m3_test")
+    if not d:
+        return []
+    out = ["### M3: abstention by sample agreement (test, llama3.1:8b, 4 samples at T=0.7, one seed set)", "",
+           "| Type | n | Greedy acc | Min agreement | Coverage | Selective accuracy |", "|---|---|---|---|---|---|"]
+    for t, v in d["by_type"].items():
+        for c in v["curve"]:
+            out.append(f"| {t} | {v['n']} | {ci(v['greedy_accuracy'])} | ≥{c['min_agreement']}/4 | "
+                       f"{c['coverage']:.3f} | {ci(c['selective_accuracy_ci'])} |")
+    return out + [""]
+
+
+def judge_table():
+    bt, ag = _load("judge_backtest"), _load("judge_agreement")
+    out = ["### Support-judge validation (200 hand-labelled dev claims; choose on half A, report half B)", "",
+           "| Judge | κ half A | κ half B (held out) | κ all | Accuracy | Unsupported recall | $ / claim (list) | s / claim |",
+           "|---|---|---|---|---|---|---|---|"]
+    if ag:
+        b, a, c = ag["heldout_B"]["eval"], ag["chosen"], ag["all_clear"]["eval"]
+        out.append(f"| first judge: verbatim quote + DeBERTa NLI ({a['variant']}@{a['thr']}) | – | {b['kappa']:.3f} | "
+                   f"{c['kappa']:.3f} | {c['accuracy']:.3f} | {c['unsup_recall']:.3f} | 0 | – |")
+    for n, r in (bt or {}).items():
+        if not isinstance(r, dict) or "B" not in r:
+            continue
+        cost = r.get("cost", {})
+        kall = r["all"].get("kappa_ci")
+        out.append(f"| {n} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | "
+                   f"{ci(kall) if kall else format(r['all']['kappa'], '.3f')} | {r['all']['accuracy']:.3f} | "
+                   f"{r['all']['unsup_recall']:.3f} | {cost.get('usd_per_claim', 0):.4f} | "
+                   f"{cost.get('sec_per_claim', float('nan')):.2f} |")
+    return out + [""]
+
+
+def main():
+    lines = ["# Results tables (generated by `python -m src.report_table`; do not edit by hand)", ""]
+    lines += main_table("main_test", "Main results: BioASQ test (619 questions new in 15b)")
+    lines += main_table("main_test_vs_ens", "M1/M2 on the ensemble, paired against the ensemble")
+    lines += b3_table()
+    lines += main_table("main_pqa", "PubMedQA (pqa_labeled, 500 questions), llama3.1:8b")
+    lines += m3_table()
+    lines += judge_table()
+    lines += main_table("main_dev", "Dev (200 questions; used for choices, shown for transparency)")
+    (ROOT / "results" / "tables.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
