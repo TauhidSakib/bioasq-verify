@@ -1,0 +1,48 @@
+{
+  "dev_m1_llama3": {
+    "baseline": "dev_b1_llama_v3",
+    "n": 200,
+    "n_fallback": 18,
+    "non_fallback_dSU4": {
+      "mean": 0.001393873148300146,
+      "lo": -0.00019777479162646027,
+      "hi": 0.003456084437731101,
+      "n": 182,
+      "significant": false,
+      "p_le_0": 0.052
+    },
+    "fallback_baseline_SU4": 0.28121371082475505,
+    "fallback_m1_SU4": 0.008061984001041706,
+    "fallback_by_type": {
+      "yesno": 7,
+      "factoid": 2,
+      "list": 9,
+      "summary": 0
+    },
+    "fallback_baseline_unsup": 0.8888888888888888,
+    "fallback_baseline_claims": 1.0
+  },
+  "dev_m1_ensemble": {
+    "baseline": "dev_b2_ensemble_v3",
+    "n": 200,
+    "n_fallback": 12,
+    "non_fallback_dSU4": {
+      "mean": 0.0032035709762905794,
+      "lo": -0.0014682182952445411,
+      "hi": 0.009579521233187071,
+      "n": 188,
+      "significant": false,
+      "p_le_0": 0.1165
+    },
+    "fallback_baseline_SU4": 0.2668544945005757,
+    "fallback_m1_SU4": 0.011442092458492153,
+    "fallback_by_type": {
+      "yesno": 4,
+      "factoid": 2,
+      "list": 6,
+      "summary": 0
+    },
+    "fallback_baseline_unsup": 0.8333333333333334,
+    "fallback_baseline_claims": 1.0
+  }
+}
