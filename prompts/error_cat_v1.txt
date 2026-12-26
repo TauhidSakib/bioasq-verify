@@ -1,0 +1,19 @@
+You classify why a sentence from a biomedical answer is NOT supported by the evidence snippets.
+
+Evidence:
+{snippets}
+
+Question: {question}
+
+Sentence: "{claim}"
+
+Choose exactly one category:
+- extra_detail: adds a fact, mechanism, number or entity that the evidence never mentions
+- changed_fact: states a number, entity, population or relation that the evidence states differently
+- overclaim: turns a hedged, partial or preliminary finding into a certain or general one
+- reversed: says the opposite of the evidence (direction of effect, presence/absence)
+- background_knowledge: plausible general knowledge that is simply not in these snippets
+- actually_supported: the evidence does support it (the judge was wrong)
+- other
+
+Return only JSON: {{"category": "...", "reason": "<one short sentence>"}}

@@ -1,0 +1,71 @@
+{
+  "run": "test_b1_llama3_v3",
+  "n_pool": 137,
+  "n": 50,
+  "categoriser": "claude-sonnet-5-5",
+  "counts": {
+    "extra_detail": 3,
+    "changed_fact": 12,
+    "overclaim": 15,
+    "reversed": 2,
+    "background_knowledge": 1,
+    "actually_supported": 16,
+    "other": 1
+  },
+  "by_type": {
+    "factoid": {
+      "changed_fact": 2,
+      "overclaim": 1,
+      "actually_supported": 3
+    },
+    "list": {
+      "extra_detail": 2,
+      "overclaim": 5,
+      "changed_fact": 5,
+      "actually_supported": 1,
+      "other": 1
+    },
+    "summary": {
+      "actually_supported": 6,
+      "overclaim": 6,
+      "changed_fact": 3,
+      "extra_detail": 1
+    },
+    "yesno": {
+      "reversed": 2,
+      "changed_fact": 2,
+      "actually_supported": 6,
+      "overclaim": 3,
+      "background_knowledge": 1
+    }
+  },
+  "examples": {
+    "extra_detail": [
+      "The most common bacteria in the human skin microbiome are Cutibacterium acnes, Staphylococcus epidermidis, and Staphylococcus aureus, with Corynebacterium and Propionibacterium acnes also being prevalent.",
+      "Confirmation and localisation of hypercortisolism requires additional biochemical and radiological tests, including imaging modalities like MRI and CT scans, and dynamic testing with corticotropin-releasing hormone (CRH) stimulation."
+    ],
+    "changed_fact": [
+      "The DORA type drugs include Daridorexant, Lemborexant, Suvorexant, Almorexant, SB-649868, Filorexant, MK-6096, TCS-1102, ACT-462206, Zopiclone, Eszopiclone, Zolpidem, and other dual orexin receptor antagonists.",
+      "The main findings from the AURA3 trial on acquired resistance to osimertinib are that half of patients have undetectable plasma EGFR T790M at disease progression and/or treatment discontinuation, and 15% of patients have more than one resistance-related genomic alteration, with MET amplification and EGFR C797X mutation each present in 18% of patients."
+    ],
+    "overclaim": [
+      "The complications associated with Plastic Multilayer Closure (PMC) when used for surgery include extended operative times, increased transfusion rates, more frequent returns to the operating room, unplanned return to the operating room, wound complications, surgical site infection, dehiscence, and a higher likelihood of going home with a drain.",
+      "This mechanism of action is effective in treating various IgG autoantibody- and alloantibody-mediated diseases."
+    ],
+    "reversed": [
+      "There is no direct evidence of homology between the PI4KIIalpha of Drosophila melanogaster and Homo sapiens.",
+      "Systemic beta lactams are not considered harmful to the human microbiome, as evidenced by the fact that amoxicillin has previously been shown to have minimal long-term impact on human microbiota composition in clinical trial studies."
+    ],
+    "background_knowledge": [
+      "This indicates that the condition is inherited in a different manner than described in the question."
+    ],
+    "actually_supported": [
+      "The relationship between these genetic variants and addiction is influenced by gene-environment interactions, and different variants may confer risk or resilience to addiction depending on the context.",
+      "These changes can lead to chromosomal instability, gene silencing, and the activation of oncogenes, ultimately contributing to the development of diseases, including cancer."
+    ],
+    "other": [
+      "{ \"exact_answer\": [ \"Total colectomy with ileorectal anastomosis (TC/IRA)\", \"Restorative proctocolectomy with ileal pouch-anal anastomosis (RPC/IPAA)\", \"Proctocolectomy with ileostomy\", \"Proctocolectomy with continent-ileostomy\", \"Proctocolectomy with ileal pouch-anal anastomosis\", \"Total proctocolectomy with ileal pouch anal anastomosis\", \"Ileorectal anastomosis\", \"Restorative proctocolectomy with ileal pouch-anal anastomosis (IPAA)\", \"Pan-proctocolectomy and ileostomy\", \"Subtotal colectomy with ileorectal anastomosis\", \"Total colectomy with ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA)\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) with mucosectomy\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis and ileal pouch-anal anastomosis\", \"Proctocolectomy with ileal pouch-anal anastomosis (IPAA) and ileal pouch-anal anastomosis with mucosectomy and ileal pouch-an"
+    ]
+  },
+  "cost_usd": 1.077771
+}

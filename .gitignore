@@ -12,3 +12,4 @@ hf_cache/
 outputs/*.jsonl
 annotation/claims_to_label.csv
 logs/
+annotation/error_sample.jsonl
