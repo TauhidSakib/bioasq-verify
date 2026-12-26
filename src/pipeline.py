@@ -13,7 +13,7 @@ import re
 from .claims import join_claims, split_claims
 from .data_load import ROOT, load_config, load_split
 from .generate import load_cache, ollama
-from .verify import decide, judge_claims
+from .judges import run_judge
 
 FALLBACK = "The provided evidence does not answer this question."
 _DECISION = re.compile(r"^\s*(yes|no)\b", re.I)
@@ -41,13 +41,18 @@ def _with_decision(original: str, body: str) -> str:
     return body
 
 
+def _all_items(recs: list[dict]) -> dict[str, list[dict]]:
+    return {r["qid"]: claim_items(r) for r in recs}
+
+
 def m1_drop(recs: list[dict], tag: str, judge: dict) -> list[dict]:
-    cfg = load_config()
+    """Drop every claim the FILTER judge does not accept; FALLBACK if none is left."""
+    per_q = _all_items(recs)
+    ok = run_judge(judge, [it for its in per_q.values() for it in its])
     out = []
     for r in recs:
-        items = claim_items(r, tag)
-        js = judge_claims(items, cfg, judge["cache"], judge["model"], log_every=200) if items else []
-        kept = [it["claim"] for it, j in zip(items, js) if decide(j, judge["variant"], judge["thr"])]
+        items = per_q[r["qid"]]
+        kept = [it["claim"] for it in items if ok[it["claim_id"]]]
         body = join_claims(kept) if kept else FALLBACK
         out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M1",
                     "n_claims_before": len(items), "n_claims_kept": len(kept)})
@@ -74,47 +79,96 @@ def rewrite(claim: str, rec: dict, question: str, model: str, cfg: dict, cache: 
     return rec_out["sentence"]
 
 
-def m2_rewrite(recs: list[dict], tag: str, judge: dict, split: str, rewrite_model_of=lambda r: r["model"]) -> list[dict]:
+def rewrite_model(rec: dict) -> str:
+    gens = load_config()["models"]["generators"]
+    for m in (rec.get("ideal_from"), rec.get("model")):
+        if m in gens:
+            return m
+    return "llama3.1:8b"
+
+
+def m2_rewrite(recs: list[dict], tag: str, judge: dict, split: str) -> list[dict]:
+    """Keep accepted claims; rewrite rejected ones from the evidence, keep a rewrite only if the
+    FILTER judge accepts it (one rewrite attempt per claim)."""
     cfg = load_config()
     qs = {q["id"]: q for q in load_split(split)}
+    per_q = _all_items(recs)
+    ok = run_judge(judge, [it for its in per_q.values() for it in its])
     path = ROOT / "outputs" / f"rewrites_{tag}.jsonl"
     cache = load_cache(path)
-    out = []
+    new_of = {}
+    n_done = 0
     with open(path, "a") as f:
         for r in recs:
-            items = claim_items(r, tag)
-            js = judge_claims(items, cfg, judge["cache"], judge["model"], log_every=200) if items else []
-            final, n_rew, n_rew_ok = [], 0, 0
-            for it, j in zip(items, js):
-                if decide(j, judge["variant"], judge["thr"]):
-                    final.append(it["claim"])
-                    continue
-                n_rew += 1
-                new = rewrite(it["claim"], r, qs[r["qid"]]["question"], rewrite_model_of(r), cfg, cache, f)
-                if len(new.split()) < 3:
-                    continue
-                [jn] = judge_claims([{"claim_id": claim_id(r["qid"], new, r["snippets_used"]), "claim": new,
-                                      "snippets": r["snippets_used"]}], cfg, judge["cache"], judge["model"])
-                if decide(jn, judge["variant"], judge["thr"]):
-                    final.append(new)
-                    n_rew_ok += 1
-            body = join_claims(final) if final else FALLBACK
-            out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M2",
-                        "n_claims_before": len(items), "n_rewritten": n_rew, "n_rewrite_kept": n_rew_ok})
+            for it in per_q[r["qid"]]:
+                if not ok[it["claim_id"]]:
+                    new_of[it["claim_id"]] = rewrite(it["claim"], r, qs[r["qid"]]["question"], rewrite_model(r),
+                                                     cfg, cache, f)
+                    n_done += 1
+                    if n_done % 100 == 0:
+                        print(f"[rewrites_{tag}] {n_done}", flush=True)
+    new_items = {}
+    for r in recs:
+        for it in per_q[r["qid"]]:
+            s = new_of.get(it["claim_id"], "")
+            if len(s.split()) >= 3:
+                new_items[it["claim_id"]] = {"claim_id": claim_id(r["qid"], s, r["snippets_used"]), "claim": s,
+                                             "snippets": r["snippets_used"]}
+    ok2 = run_judge(judge, list({v["claim_id"]: v for v in new_items.values()}.values()))
+    out = []
+    for r in recs:
+        final, n_rew, n_ok = [], 0, 0
+        for it in per_q[r["qid"]]:
+            if ok[it["claim_id"]]:
+                final.append(it["claim"])
+                continue
+            n_rew += 1
+            ni = new_items.get(it["claim_id"])
+            if ni and ok2[ni["claim_id"]]:
+                final.append(ni["claim"])
+                n_ok += 1
+        body = join_claims(final) if final else FALLBACK
+        out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M2",
+                    "n_claims_before": len(per_q[r["qid"]]), "n_rewritten": n_rew, "n_rewrite_kept": n_ok})
     return out
 
 
-def support_rows(recs: list[dict], tag: str, judge: dict) -> list[dict]:
+def support_rows(recs: list[dict], judge: dict) -> list[dict]:
     """Per-question support counts under `judge` (normally the EVAL judge)."""
-    cfg = load_config()
+    per_q = {}
+    for r in recs:
+        body = r["ideal_answer"].strip()
+        per_q[r["qid"]] = [] if body.endswith(FALLBACK) else claim_items(r)
+    ok = run_judge(judge, list({it["claim_id"]: it for its in per_q.values() for it in its}.values()))
     rows = []
     for r in recs:
-        if r["ideal_answer"].strip() == FALLBACK or r["ideal_answer"].endswith(FALLBACK):
-            rows.append({"qid": r["qid"], "type": r["type"], "n_claims": 0, "n_supported": 0, "fallback": True})
-            continue
-        items = claim_items(r, tag)
-        js = judge_claims(items, cfg, judge["cache"], judge["model"], log_every=200) if items else []
-        sup = [decide(j, judge["variant"], judge["thr"]) for j in js]
-        rows.append({"qid": r["qid"], "type": r["type"], "n_claims": len(items), "n_supported": int(sum(sup)),
-                     "fallback": False, "fuzzy_used": int(sum(1 for j in js if j["match"]["found"] and not j["match"]["exact"]))})
+        its = per_q[r["qid"]]
+        rows.append({"qid": r["qid"], "type": r["type"], "n_claims": len(its),
+                     "n_supported": int(sum(ok[it["claim_id"]] for it in its)),
+                     "fallback": r["ideal_answer"].strip().endswith(FALLBACK)})
     return rows
+
+
+def main():
+    """python -m src.pipeline --split dev --base dev_b1_llama_v3 --method m1 --out dev_m1_llama3"""
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", required=True)
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--method", choices=["m1", "m2"], required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--judge", default="filter", help="key under config.yaml judges")
+    a = ap.parse_args()
+    from .score_runs import load_run
+    judge = load_config()["judges"][a.judge]
+    recs = load_run(a.base)
+    out = m1_drop(recs, a.out, judge) if a.method == "m1" else m2_rewrite(recs, a.out, judge, a.split)
+    with open(ROOT / "outputs" / f"{a.out}.jsonl", "w") as f:
+        for r in out:
+            f.write(json.dumps({**r, "base_run": a.base, "filter_judge": judge}) + "\n")
+    n_fb = sum(r["ideal_answer"].strip().endswith(FALLBACK) for r in out)
+    print(f"METHOD_DONE {a.out} n={len(out)} fallback={n_fb}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
