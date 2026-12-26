@@ -17,7 +17,7 @@ eval:            ## score cached outputs -> results/
 	PY=$(PY) sh scripts/eval_all.sh
 
 report:          ## tables + figures from results/
-	$(PY) -m src.report_table && $(PY) -m src.figures
+	$(PY) -m src.costs && $(PY) -m src.report_table && $(PY) -m src.figures && $(PY) scripts/build_docs.py
 
 test:
 	$(PY) -m pytest -q tests
