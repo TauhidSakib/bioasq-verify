@@ -1,0 +1,17 @@
+You check whether biomedical claims are supported by the evidence.
+
+Evidence:
+{snippets}
+
+Claims:
+{claims}
+
+Judge EACH claim separately, using ONLY the evidence, not your own knowledge.
+- "supported": the evidence states the claim or clearly implies it (it may combine several evidence sentences).
+- "not_supported": the evidence does not state it, contradicts it, reverses a direction (A causes B vs B causes A),
+  changes a number or entity, makes a hedged finding ("may", "is associated with") sound certain, or adds details
+  the evidence does not give.
+For each claim also copy, word for word, the evidence passage that matters most for your decision.
+
+Return only a JSON object: {{"results": [{{"id": 1, "verdict": "supported" or "not_supported", "quote": "..."}}, ...]}}
+with one entry per claim, in order.

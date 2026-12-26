@@ -19,3 +19,8 @@ All tuning is on the **dev** split only. Test runs are logged at the bottom with
 | When | Run | Prompt | Note |
 |---|---|---|---|
 | 2026-12-23 | test_b1_{qwen,llama,mistral}_v3 (generation only) | answer_v3 (frozen) | Generated after v3 freeze; test scores not inspected until judge settings are frozen on dev. |
+
+## Judge choice (2026-12-26, dev labels only)
+- quote+NLI (quote_v1 + DeBERTa) agreed poorly with the 200 hand labels: kappa 0.13 on held-out half B (`results/judge_agreement.json`).
+- Tried on the same labels: local LLM verdicts (gemma2:9b, qwen2.5:7b), NLI on top-5 snippets, Claude Opus/Sonnet/Haiku 5.5 per claim and batched per answer (`results/judge_experiments.json`, `results/judge_backtest.json`).
+- All Claude configs' kappa 95% bootstrap CIs overlap (0.48–0.65 point estimates). **EVAL judge frozen: claude-haiku-5-5, per claim, prompts/verdict_v1.txt, effort low**: cheapest config with kappa(all) >= 0.55. This rule was set after seeing all dev numbers (dev only; no test data used).

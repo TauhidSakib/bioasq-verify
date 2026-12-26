@@ -72,7 +72,7 @@ def parse_json(text: str) -> dict:
 
 
 def judge_verdicts(items: list[dict], cache_name: str, prompt_version: str = "v1", workers: int = 3,
-                   log_every: int = 50) -> dict[str, dict]:
+                   log_every: int = 50, model: str = MODEL) -> dict[str, dict]:
     """items: claim_id, claim, snippets. Returns claim_id -> record (verdict, quote, match, cost)."""
     path = ROOT / "outputs" / f"{cache_name}.jsonl"
     cache = load_cache(path)
@@ -82,12 +82,12 @@ def judge_verdicts(items: list[dict], cache_name: str, prompt_version: str = "v1
 
     def work(it):
         prompt = tmpl.format(snippets="\n".join(f"- {s}" for s in it["snippets"]), claim=it["claim"])
-        res = call(prompt)
+        res = call(prompt, model=model)
         j = parse_json(res["text"])
         v = str(j.get("verdict", "")).strip().lower()
         q = j.get("quote", "") if isinstance(j.get("quote", ""), str) else ""
         rec = {"key": it["claim_id"], "claim_id": it["claim_id"], "verdict": v, "quote": q,
-               "match": match_quote(q, it["snippets"]), "model": MODEL, "prompt_version": prompt_version,
+               "match": match_quote(q, it["snippets"]), "model": model, "prompt_version": prompt_version,
                **{k: res[k] for k in ("latency_s", "cost_usd", "input_tokens", "cache_read_tokens",
                                       "cache_write_tokens", "output_tokens", "stop_reason")}}
         with _lock:
@@ -105,3 +105,51 @@ def judge_verdicts(items: list[dict], cache_name: str, prompt_version: str = "v1
 
 def supported(rec: dict, need_quote: bool = True) -> bool:
     return rec["verdict"] == "supported" and (rec["match"]["found"] or not need_quote)
+
+
+def judge_batched(groups: list[dict], cache_name: str, model: str = MODEL, workers: int = 3,
+                  log_every: int = 25) -> dict[str, dict]:
+    """groups: {group_id, snippets, claims: [{claim_id, claim}]}. One call per group (one answer).
+
+    The cost of each call is split evenly over the group's claims.
+    """
+    path = ROOT / "outputs" / f"{cache_name}.jsonl"
+    cache = load_cache(path)
+    tmpl = (ROOT / "prompts" / "verdict_batch_v1.txt").read_text()
+    todo = [g for g in groups if g["group_id"] not in cache]
+    done = [0]
+
+    def work(g):
+        claims = "\n".join(f"{i + 1}. {c['claim']}" for i, c in enumerate(g["claims"]))
+        res = call(tmpl.format(snippets="\n".join(f"- {s}" for s in g["snippets"]), claims=claims), model=model)
+        got = parse_json(res["text"]).get("results", [])
+        got = got if isinstance(got, list) else []
+        out = {}
+        for i, c in enumerate(g["claims"]):
+            r = next((x for x in got if isinstance(x, dict) and x.get("id") == i + 1), None)
+            if r is None and i < len(got) and isinstance(got[i], dict):
+                r = got[i]
+            r = r or {}
+            q = r.get("quote", "") if isinstance(r.get("quote", ""), str) else ""
+            out[c["claim_id"]] = {"verdict": str(r.get("verdict", "")).strip().lower(), "quote": q,
+                                  "match": match_quote(q, g["snippets"])}
+        rec = {"key": g["group_id"], "model": model, "n_claims": len(g["claims"]), "claims": out,
+               **{k: res[k] for k in ("latency_s", "cost_usd", "input_tokens", "cache_read_tokens",
+                                      "cache_write_tokens", "output_tokens", "stop_reason")}}
+        with _lock:
+            with open(path, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+            cache[g["group_id"]] = rec
+            done[0] += 1
+            if done[0] % log_every == 0:
+                print(f"[{cache_name}] {done[0]}/{len(todo)}", flush=True)
+
+    with ThreadPoolExecutor(workers) as ex:
+        list(ex.map(work, todo))
+    flat = {}
+    for g in groups:
+        rec = cache[g["group_id"]]
+        for cid, v in rec["claims"].items():
+            flat[cid] = {**v, "cost_usd": (rec["cost_usd"] or 0) / rec["n_claims"],
+                         "latency_s": rec["latency_s"] / rec["n_claims"]}
+    return flat
