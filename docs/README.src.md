@@ -40,6 +40,8 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
    {{main_pqa:systems.pqa_m1_llama3.support_rate:ci3}}, but empties {{main_pqa:systems.pqa_m1_llama3.fallback_rate.mean:pct}} of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
+**M2 (rewrite) is still running**: its results will be added here when the run finishes. Nothing above depends on it.
+
 ![Support vs ROUGE](figures/fig1_support_vs_rouge_test.png)
 
 ## How support is measured (and how much to trust it)

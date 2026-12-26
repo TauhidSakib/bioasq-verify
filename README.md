@@ -41,6 +41,8 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
    0.760 [0.714, 0.805], but empties 31.4% of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
+**M2 (rewrite) is still running**: its results will be added here when the run finishes. Nothing above depends on it.
+
 ![Support vs ROUGE](figures/fig1_support_vs_rouge_test.png)
 
 ## How support is measured (and how much to trust it)

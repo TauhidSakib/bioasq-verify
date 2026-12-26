@@ -38,7 +38,7 @@ def ratio_ci(num, den, n_boot: int = N_BOOT, seed: int = 13) -> dict:
 
 def system_rows(run: str, split: str, judge: dict) -> list[dict]:
     qs = {q["id"]: q for q in load_split(split)}
-    recs = load_run(run)
+    recs = [r for r in load_run(run) if r["qid"] in qs]  # e.g. B1 (all snippets) restricted to the B3 subset
     sup = {s["qid"]: s for s in support_rows(recs, judge)}
     rows = []
     for r in recs:
@@ -74,7 +74,8 @@ def main():
     for run, rows in per.items():
         s = summarise(rows)
         s.update(summarise_support(rows))
-        ids = {it["claim_id"] for r in load_run(run) if not r["ideal_answer"].strip().endswith(FALLBACK)
+        qids = {r["qid"] for r in rows}
+        ids = {it["claim_id"] for r in load_run(run) if r["qid"] in qids and not r["ideal_answer"].strip().endswith(FALLBACK)
                for it in claim_items(r)}
         s["eval_judge_cost_usd"] = judge_cost(judge, ids)
         if a.baseline and run != a.baseline:
