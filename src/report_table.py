@@ -106,12 +106,20 @@ def judge_table():
         b, a, c = ag["heldout_B"]["eval"], ag["chosen"], ag["all_clear"]["eval"]
         out.append(f"| first judge: verbatim quote + DeBERTa NLI ({a['variant']}@{a['thr']}) | – | {b['kappa']:.3f} | "
                    f"{c['kappa']:.3f} | {c['accuracy']:.3f} | {c['unsup_recall']:.3f} | 0 | – |")
+    names = {"A_verdict_gemma2:9b": "local gemma2:9b verdict", "A_verdict_qwen2.5:7b": "local qwen2.5:7b verdict",
+             "B_nli_top5concat@0.5": "DeBERTa NLI on top-5 snippets joined (thr 0.5)"}
+    for n, r in (_load("judge_experiments") or {}).items():
+        if n in names:
+            out.append(f"| {names[n]} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | {r['all']['kappa']:.3f} | "
+                       f"{r['all']['accuracy']:.3f} | {r['all']['unsup_recall']:.3f} | 0 | – |")
+    pretty = {"claim": "per claim", "batch": "one call per answer"}
     for n, r in (bt or {}).items():
         if not isinstance(r, dict) or "B" not in r:
             continue
         cost = r.get("cost", {})
         kall = r["all"].get("kappa_ci")
-        out.append(f"| {n} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | "
+        mode, size = n.split("_", 1)
+        out.append(f"| Claude {size.capitalize()} 5.5, {pretty.get(mode, mode)} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | "
                    f"{ci(kall) if kall else format(r['all']['kappa'], '.3f')} | {r['all']['accuracy']:.3f} | "
                    f"{r['all']['unsup_recall']:.3f} | {cost.get('usd_per_claim', 0):.4f} | "
                    f"{cost.get('sec_per_claim', float('nan')):.2f} |")

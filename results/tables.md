@@ -93,12 +93,15 @@ Logged list-price cost of EVAL-judge calls for these systems' claims: $0.64 (sha
 | Judge | κ half A | κ half B (held out) | κ all | Accuracy | Unsupported recall | $ / claim (list) | s / claim |
 |---|---|---|---|---|---|---|---|
 | first judge: verbatim quote + DeBERTa NLI (nli_any@0.7) | – | 0.133 | 0.213 | 0.706 | 0.714 | 0 | – |
-| claim_opus | 0.709 | 0.608 | 0.651 [0.479, 0.798] | 0.924 | 0.810 | 0.0201 | 4.83 |
-| batch_haiku | 0.430 | 0.533 | 0.483 [0.334, 0.627] | 0.848 | 0.905 | 0.0006 | 4.03 |
-| batch_sonnet | 0.696 | 0.476 | 0.574 [0.390, 0.723] | 0.904 | 0.762 | 0.0066 | 3.85 |
-| batch_opus | 0.566 | 0.555 | 0.562 [0.402, 0.711] | 0.883 | 0.905 | 0.0138 | 5.01 |
-| claim_haiku | 0.629 | 0.531 | 0.574 [0.407, 0.724] | 0.898 | 0.810 | 0.0008 | 5.54 |
-| claim_sonnet | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
+| local gemma2:9b verdict | 0.295 | 0.310 | 0.304 | 0.904 | 0.238 | 0 | – |
+| local qwen2.5:7b verdict | 0.119 | 0.254 | 0.203 | 0.883 | 0.190 | 0 | – |
+| DeBERTa NLI on top-5 snippets joined (thr 0.5) | 0.345 | 0.252 | 0.295 | 0.838 | 0.476 | 0 | – |
+| Claude Opus 5.5, per claim | 0.709 | 0.608 | 0.651 [0.479, 0.798] | 0.924 | 0.810 | 0.0201 | 4.83 |
+| Claude Haiku 5.5, one call per answer | 0.430 | 0.533 | 0.483 [0.334, 0.627] | 0.848 | 0.905 | 0.0006 | 4.03 |
+| Claude Sonnet 5.5, one call per answer | 0.696 | 0.476 | 0.574 [0.390, 0.723] | 0.904 | 0.762 | 0.0066 | 3.85 |
+| Claude Opus 5.5, one call per answer | 0.566 | 0.555 | 0.562 [0.402, 0.711] | 0.883 | 0.905 | 0.0138 | 5.01 |
+| Claude Haiku 5.5, per claim | 0.629 | 0.531 | 0.574 [0.407, 0.724] | 0.898 | 0.810 | 0.0008 | 5.54 |
+| Claude Sonnet 5.5, per claim | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
 
 ### Dev (200 questions; used for choices, shown for transparency)
 
