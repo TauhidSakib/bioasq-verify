@@ -12,6 +12,11 @@ sees (B3) and with a three-model ensemble (B2).
 
 All numbers below are printed by code from `results/` (`make report`); nothing is typed by hand.
 
+**Paper-style draft (PDF, 5 pages): [paper/bioasq-verify-draft.pdf](paper/bioasq-verify-draft.pdf)**
+(not peer reviewed; LaTeX source in `paper/`, every number filled in from `results/` by `make paper`).
+
+![Pipeline](figures/fig0_pipeline.png)
+
 ## Main findings (BioASQ test: 619 questions that are new in 15b, unseen during development)
 
 **Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
@@ -70,6 +75,12 @@ again with a **pre-registered prediction** on 1,100 fresh questions (finding 4):
 *Each point is one system on the 619 test questions. The ROUGE CIs are wide because questions differ a lot;
 the paired differences above (same questions, two systems) are much tighter.*
 
+![Paired effects](figures/fig4_paired_effects.png)
+
+![Pre-registered check](figures/fig5_preregistered.png)
+
+![By question type](figures/fig7_by_type.png)
+
 ## How support is measured (and how much to trust it)
 
 A claim is a sentence of the ideal answer (leading "Yes,"/"No," removed; claims under 3 words skipped).
@@ -100,6 +111,8 @@ Options were compared on one half of the labels and reported on the other (held-
 | MiniCheck-Flan-T5-Large (local, thr 0.85) | 0.243 | 0.087 | 0.161 [0.013, 0.321] | 0.766 | 0.429 | 0.0000 | 3.64 |
 | cascade: MiniCheck-T5 accepts if p ≥ 0.95, else Claude Haiku | 0.709 | 0.357 | 0.508 | 0.898 | 0.619 | 0.0003 | – |
 | open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku) (local, thr 0.5) | 0.386 | 0.130 | 0.232 [0.029, 0.434] | 0.863 | 0.286 | 0.0000 | – |
+
+![Judge agreement](figures/fig6_judges.png)
 
 The EVAL judge agrees with the human labels at κ = 0.574 [0.407, 0.724]
 (held-out half: 0.531). All Claude options have overlapping CIs; Haiku was taken as the cheapest
@@ -325,6 +338,7 @@ make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b 
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
 make open-judge   # optional: train + back-test the distilled open judge (did not work well; see above)
+make paper        # paper/bioasq-verify-draft.pdf (needs pdflatex, e.g. TinyTeX)
 make test         # unit tests (also run by GitHub Actions)
 ```
 

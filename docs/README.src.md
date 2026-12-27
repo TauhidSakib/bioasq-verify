@@ -11,6 +11,11 @@ sees (B3) and with a three-model ensemble (B2).
 
 All numbers below are printed by code from `results/` (`make report`); nothing is typed by hand.
 
+**Paper-style draft (PDF, 5 pages): [paper/bioasq-verify-draft.pdf](paper/bioasq-verify-draft.pdf)**
+(not peer reviewed; LaTeX source in `paper/`, every number filled in from `results/` by `make paper`).
+
+![Pipeline](figures/fig0_pipeline.png)
+
 ## Main findings (BioASQ test: {{splits:test.n:int}} questions that are new in 15b, unseen during development)
 
 **Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
@@ -69,6 +74,12 @@ again with a **pre-registered prediction** on 1,100 fresh questions (finding 4):
 *Each point is one system on the 619 test questions. The ROUGE CIs are wide because questions differ a lot;
 the paired differences above (same questions, two systems) are much tighter.*
 
+![Paired effects](figures/fig4_paired_effects.png)
+
+![Pre-registered check](figures/fig5_preregistered.png)
+
+![By question type](figures/fig7_by_type.png)
+
 ## How support is measured (and how much to trust it)
 
 A claim is a sentence of the ideal answer (leading "Yes,"/"No," removed; claims under 3 words skipped).
@@ -83,6 +94,8 @@ working together, without AI help; one consensus label per claim, so inter-annot
 Options were compared on one half of the labels and reported on the other (held-out) half:
 
 {{TABLE:judge_table}}
+
+![Judge agreement](figures/fig6_judges.png)
 
 The EVAL judge agrees with the human labels at κ = {{judge_backtest:claim_haiku.all.kappa_ci:ci3}}
 (held-out half: {{judge_backtest:claim_haiku.B.kappa:.3f}}). All Claude options have overlapping CIs; Haiku was taken as the cheapest
@@ -152,6 +165,7 @@ make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b 
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
 make open-judge   # optional: train + back-test the distilled open judge (did not work well; see above)
+make paper        # paper/bioasq-verify-draft.pdf (needs pdflatex, e.g. TinyTeX)
 make test         # unit tests (also run by GitHub Actions)
 ```
 
