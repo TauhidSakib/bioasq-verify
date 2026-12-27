@@ -45,17 +45,22 @@ def _all_items(recs: list[dict]) -> dict[str, list[dict]]:
     return {r["qid"]: claim_items(r) for r in recs}
 
 
-def m1_drop(recs: list[dict], tag: str, judge: dict) -> list[dict]:
-    """Drop every claim the FILTER judge does not accept; FALLBACK if none is left."""
+def m1_drop(recs: list[dict], tag: str, judge: dict, keep_if_empty: bool = False) -> list[dict]:
+    """Drop every claim the FILTER judge does not accept; FALLBACK if none is left.
+    keep_if_empty (method M1k): if no claim is accepted, keep the original answer unchanged and flag it."""
     per_q = _all_items(recs)
     ok = run_judge(judge, [it for its in per_q.values() for it in its])
     out = []
     for r in recs:
         items = per_q[r["qid"]]
         kept = [it["claim"] for it in items if ok[it["claim_id"]]]
+        if not kept and keep_if_empty:
+            out.append({**r, "method": "M1k", "flag_unverified": bool(items),
+                        "n_claims_before": len(items), "n_claims_kept": 0})
+            continue
         body = join_claims(kept) if kept else FALLBACK
-        out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M1",
-                    "n_claims_before": len(items), "n_claims_kept": len(kept)})
+        out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M1k" if keep_if_empty else "M1",
+                    "n_claims_before": len(items), "n_claims_kept": len(kept), "flag_unverified": False})
     return out
 
 
@@ -87,9 +92,11 @@ def rewrite_model(rec: dict) -> str:
     return "llama3.1:8b"
 
 
-def m2_rewrite(recs: list[dict], tag: str, judge: dict, split: str) -> list[dict]:
+def m2_rewrite(recs: list[dict], tag: str, judge: dict, split: str, keep_if_empty: bool = False) -> list[dict]:
     """Keep accepted claims; rewrite rejected ones from the evidence, keep a rewrite only if the
-    FILTER judge accepts it (one rewrite attempt per claim)."""
+    FILTER judge accepts it (one rewrite attempt per claim).
+    keep_if_empty (method M2k): if nothing survives, keep the original answer unchanged and flag it
+    instead of the fallback. M2k reuses M2's rewrite cache (same prompt, model and seed)."""
     cfg = load_config()
     qs = {q["id"]: q for q in load_split(split)}
     per_q = _all_items(recs)
@@ -127,8 +134,13 @@ def m2_rewrite(recs: list[dict], tag: str, judge: dict, split: str) -> list[dict
             if ni and ok2[ni["claim_id"]]:
                 final.append(ni["claim"])
                 n_ok += 1
+        if not final and keep_if_empty:
+            out.append({**r, "method": "M2k", "flag_unverified": bool(per_q[r["qid"]]),
+                        "n_claims_before": len(per_q[r["qid"]]), "n_rewritten": n_rew, "n_rewrite_kept": 0})
+            continue
         body = join_claims(final) if final else FALLBACK
-        out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body), "method": "M2",
+        out.append({**r, "ideal_answer": _with_decision(r["ideal_answer"], body),
+                    "method": "M2k" if keep_if_empty else "M2", "flag_unverified": False,
                     "n_claims_before": len(per_q[r["qid"]]), "n_rewritten": n_rew, "n_rewrite_kept": n_ok})
     return out
 
@@ -155,14 +167,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", required=True)
     ap.add_argument("--base", required=True)
-    ap.add_argument("--method", choices=["m1", "m2"], required=True)
+    ap.add_argument("--method", choices=["m1", "m1k", "m2", "m2k"], required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--judge", default="filter", help="key under config.yaml judges")
     a = ap.parse_args()
     from .score_runs import load_run
     judge = load_config()["judges"][a.judge]
     recs = load_run(a.base)
-    out = m1_drop(recs, a.out, judge) if a.method == "m1" else m2_rewrite(recs, a.out, judge, a.split)
+    if a.method in ("m1", "m1k"):
+        out = m1_drop(recs, a.out, judge, keep_if_empty=a.method == "m1k")
+    else:
+        out = m2_rewrite(recs, a.out.replace("_m2k_", "_m2_"), judge, a.split, keep_if_empty=a.method == "m2k")
     with open(ROOT / "outputs" / f"{a.out}.jsonl", "w") as f:
         for r in out:
             f.write(json.dumps({**r, "base_run": a.base, "filter_judge": judge}) + "\n")

@@ -82,7 +82,8 @@ def main():
             b = {r["qid"]: r for r in per[a.baseline]}
             common = [r for r in rows if r["qid"] in b]
             s["paired_vs_baseline"] = {m: paired_boot([r[m] for r in common], [b[r["qid"]][m] for r in common])
-                                       for m in ["rouge_su4", "rouge2", "n_unsup", "fully_sup", "words"]}
+                                       for m in ["rouge_su4", "rouge2", "n_unsup", "fully_sup", "words",
+                                                 "r155_su4_f", "r155_2_f", "r155_su4_r"]}
         res["systems"][run] = s
     (ROOT / "results" / f"{a.out}.json").write_text(json.dumps(res, indent=2))
     with open(ROOT / "results" / f"{a.out}_perq.jsonl", "w") as f:

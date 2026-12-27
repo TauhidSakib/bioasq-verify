@@ -13,7 +13,7 @@ splits:
   b3_per_type: 50         # context-length sweep on 200 test questions (compute limit, stated in README)
 
 models:
-  ollama_url: http://localhost:11434
+  ollama_url: http://localhost:11435   # private instance (same Ollama 0.40.18 and weights) used from M2 on; 11434 was saturated by another workload
   generators: [qwen2.5:7b, llama3.1:8b, mistral:7b]
   nli: MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli
 
