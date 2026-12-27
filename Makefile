@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: all setup data run eval open-judge report test clean-results
+.PHONY: all setup data run eval open-judge report paper test clean-results
 
 all: data run eval report
 
@@ -21,6 +21,9 @@ open-judge:      ## optional: train the distilled open judge (needs ~8 GB free G
 
 report:          ## tables + figures from results/
 	$(PY) -m src.robustness > /dev/null && $(PY) -m src.costs && $(PY) -m src.report_table && $(PY) -m src.figures && $(PY) scripts/build_docs.py
+
+paper:           ## paper draft PDF from results/ (needs pdflatex)
+	$(PY) scripts/build_paper.py
 
 test:
 	$(PY) -m pytest -q tests
