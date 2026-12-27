@@ -38,3 +38,15 @@ All tuning is on the **dev** split only. Test runs are logged at the bottom with
 - **M2k** = M2, but when no claim and no rewrite survives, the original answer is kept (flagged) instead of the fallback sentence. It is the M1k rule applied to M2. **It was defined after the test results of M1, M1k and M2 had been seen**, so its test numbers are not a clean held-out result. It reuses the cached M2 rewrites and FILTER verdicts (no new model calls, nothing tuned). Dev: llama dSU4 +0.0037 [-0.0008, +0.0091], dUnsup -0.070 [-0.105, -0.040]; ensemble (vs ensemble) dSU4 +0.0017 [-0.0044, +0.0080], dUnsup -0.050 [-0.085, -0.020].
 - **Open judge** (src/open_judge.py): DeBERTa-v3-large NLI fine-tuned on EVAL-judge (Haiku) verdicts for claims of 600 new training questions (`splits/jtrain.txt`: older BioASQ questions, disjoint from dev and test; answers by llama3.1:8b and qwen2.5:7b, prompt answer_v3). Threshold chosen on human-label half A, reported on half B. Used only to re-score already-finished systems (robustness check); it changes no system.
 - **Robustness** (src/robustness.py): per-type breakdown and Holm-Bonferroni over the 16 primary test comparisons. Analysis only.
+
+## Pre-registered confirmation of M2k (written 2026-12-28, BEFORE any of these runs; see the git timestamp)
+M2k was defined after the test results were seen, so it is checked again on data that played no part in any decision:
+- **jtrain**: 600 older BioASQ questions (150 per type), disjoint from dev and test, never used for any method or
+  prompt choice (their claims also train the open judge, which is not used in M1/M2/M2k or to score jtrain).
+- **PubMedQA** (500 questions): M1 was run there before; M2 and M2k were not.
+Generator llama3.1:8b, prompt answer_v3, rewrite_v1, FILTER Sonnet, EVAL Haiku: all unchanged. Baseline = llama B1.
+Predictions (paired bootstrap, 95% CI over questions, our ROUGE-SU4 and the ROUGE-1.5.5-style SU4):
+- **P1** M2k lowers unsupported claims per answer: CI entirely below 0.
+- **P2** M2k does not significantly lower ROUGE-SU4: CI upper bound ≥ 0, for both ROUGE scorers.
+- **P3** (replication) M1 lowers ROUGE-SU4 significantly on jtrain.
+All outcomes are reported whatever they are; nothing is re-run or tuned after seeing them.
