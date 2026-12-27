@@ -23,7 +23,7 @@ from .retrieve import top_k
 
 BASE = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
 OUT_DIR = ROOT / "models" / "open_judge"
-JTRAIN_RUNS = ["jtrain_b1_llama3_v3", "jtrain_b1_qwen2_v3"]
+JTRAIN_RUNS = ["jtrain_b1_llama3_v3"]
 LABEL_CACHE = "judge_claude_jtrain_eval"
 MAX_PREMISE_WORDS = 300
 MAX_LEN = 448
