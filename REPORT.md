@@ -61,10 +61,13 @@ Judges were chosen on 200 dev claims labelled by hand by a group of annotators w
 | Claude Sonnet 5.5, per claim | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
 | MiniCheck-Flan-T5-Large (local, thr 0.85) | 0.243 | 0.087 | 0.161 [0.013, 0.321] | 0.766 | 0.429 | 0.0000 | 3.64 |
 | cascade: MiniCheck-T5 accepts if p ≥ 0.95, else Claude Haiku | 0.709 | 0.357 | 0.508 | 0.898 | 0.619 | 0.0003 | – |
+| open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku) (local, thr 0.5) | 0.386 | 0.130 | 0.232 [0.029, 0.434] | 0.863 | 0.286 | 0.0000 | – |
 
 The first design (a local LLM quotes the evidence, DeBERTa NLI checks the quote) agreed poorly with the humans
 (held-out κ 0.133). Local LLM verdicts and NLI over joined snippets reached κ ≈ 0.3. All Claude
 options overlap (κ ≈ 0.48–0.65); the EVAL judge is the cheapest with κ ≥ 0.55: Haiku, κ = 0.574 [0.407, 0.724].
+A DeBERTa-v3-large judge distilled from the EVAL judge's labels on 1053 claims reached only
+κ = 0.130 with the humans on the held-out half, so no open judge is used.
 The planned local filter judge, MiniCheck-7B (Tang et al., 2024), could not be run at a usable speed because another
 workload was using the same Ollama server.
 

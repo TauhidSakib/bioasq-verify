@@ -115,7 +115,7 @@ def judge_table():
     pretty = {"claim": "per claim", "batch": "one call per answer"}
     local = {"minicheck_t5": "MiniCheck-Flan-T5-Large (local, thr {threshold})",
              "cascade_mc_t5>claim_haiku": "cascade: MiniCheck-T5 accepts if p ≥ {threshold_accept}, else Claude Haiku",
-             "open_deberta_distilled": "**open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku)** (local, thr {thr})"}
+             "open_deberta_distilled": "open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku) (local, thr {thr})"}
     for n, r in (bt or {}).items():
         if not isinstance(r, dict) or "B" not in r:
             continue

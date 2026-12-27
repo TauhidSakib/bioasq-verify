@@ -131,6 +131,11 @@ background knowledge {{error_analysis:counts.background_knowledge:int}}, other {
   A cascade (MiniCheck accepts confident claims, Claude Haiku checks the rest) sent only
   {{judge_backtest:cascade_mc_t5>claim_haiku.cost.escalated_share:pct}} of claims to Claude, but lowered κ to {{judge_backtest:cascade_mc_t5>claim_haiku.all.kappa:.3f}}
   (Haiku alone: {{judge_backtest:claim_haiku.all.kappa:.3f}}), so it was not used.
+- **A free open judge distilled from the EVAL judge.** DeBERTa-v3-large NLI fine-tuned on {{open_judge_train:n_train:int}} claims labelled by
+  Claude Haiku (600 fresh BioASQ questions plus dev questions with no human labels; `src/open_judge.py`). It agreed with
+  Haiku on its validation claims at best κ = {{open_judge_train:log.0.val_best_kappa_vs_eval_judge:.3f}}, but with the human labels only at
+  κ = {{judge_backtest:open_deberta_distilled.B.kappa:.3f}} on the held-out half ({{judge_backtest:open_deberta_distilled.all.kappa:.3f}} overall), no better than the earlier local
+  options. So it was not used to re-score the systems, and the results still depend on a Claude judge.
 - **Numbered snippets in the prompt.** Prompt v1 numbered the snippets; the models then wrote "Evidence snippet [3]"
   into answers. v2/v3 fixed this; neither change moved dev ROUGE significantly (`prompts/CHANGELOG.md`).
 - **The fallback sentence** costs ROUGE on every answer M1 empties (finding 1). Keeping the original instead (M1k) keeps
@@ -146,7 +151,7 @@ make data         # splits (IDs only) + PubMedQA from Hugging Face
 make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b (cached in outputs/)
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
-make open-judge   # optional: train + back-test the distilled open judge (GPU, ~8 GB free memory)
+make open-judge   # optional: train + back-test the distilled open judge (did not work well; see above)
 make test         # unit tests (also run by GitHub Actions)
 ```
 

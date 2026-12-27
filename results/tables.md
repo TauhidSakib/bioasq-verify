@@ -113,6 +113,7 @@ Logged list-price cost of EVAL-judge calls for these systems' claims: $0.64 (sha
 | Claude Sonnet 5.5, per claim | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
 | MiniCheck-Flan-T5-Large (local, thr 0.85) | 0.243 | 0.087 | 0.161 [0.013, 0.321] | 0.766 | 0.429 | 0.0000 | 3.64 |
 | cascade: MiniCheck-T5 accepts if p ≥ 0.95, else Claude Haiku | 0.709 | 0.357 | 0.508 | 0.898 | 0.619 | 0.0003 | – |
+| open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku) (local, thr 0.5) | 0.386 | 0.130 | 0.232 [0.029, 0.434] | 0.863 | 0.286 | 0.0000 | – |
 
 ### Robustness 1: multiple comparisons (test, Holm-Bonferroni over all 16 primary tests)
 

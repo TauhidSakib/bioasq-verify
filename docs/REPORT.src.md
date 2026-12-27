@@ -49,6 +49,8 @@ Judges were chosen on {{judge_agreement:n_labelled:int}} dev claims labelled by 
 The first design (a local LLM quotes the evidence, DeBERTa NLI checks the quote) agreed poorly with the humans
 (held-out κ {{judge_agreement:heldout_B.eval.kappa:.3f}}). Local LLM verdicts and NLI over joined snippets reached κ ≈ 0.3. All Claude
 options overlap (κ ≈ 0.48–0.65); the EVAL judge is the cheapest with κ ≥ 0.55: Haiku, κ = {{judge_backtest:claim_haiku.all.kappa_ci:ci3}}.
+A DeBERTa-v3-large judge distilled from the EVAL judge's labels on {{open_judge_train:n_train:int}} claims reached only
+κ = {{judge_backtest:open_deberta_distilled.B.kappa:.3f}} with the humans on the held-out half, so no open judge is used.
 The planned local filter judge, MiniCheck-7B (Tang et al., 2024), could not be run at a usable speed because another
 workload was using the same Ollama server.
 

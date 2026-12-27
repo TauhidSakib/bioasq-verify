@@ -99,6 +99,7 @@ Options were compared on one half of the labels and reported on the other (held-
 | Claude Sonnet 5.5, per claim | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
 | MiniCheck-Flan-T5-Large (local, thr 0.85) | 0.243 | 0.087 | 0.161 [0.013, 0.321] | 0.766 | 0.429 | 0.0000 | 3.64 |
 | cascade: MiniCheck-T5 accepts if p ≥ 0.95, else Claude Haiku | 0.709 | 0.357 | 0.508 | 0.898 | 0.619 | 0.0003 | – |
+| open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku) (local, thr 0.5) | 0.386 | 0.130 | 0.232 [0.029, 0.434] | 0.863 | 0.286 | 0.0000 | – |
 
 The EVAL judge agrees with the human labels at κ = 0.574 [0.407, 0.724]
 (held-out half: 0.531). All Claude options have overlapping CIs; Haiku was taken as the cheapest
@@ -303,6 +304,11 @@ background knowledge 1, other 1, and
   A cascade (MiniCheck accepts confident claims, Claude Haiku checks the rest) sent only
   41.6% of claims to Claude, but lowered κ to 0.508
   (Haiku alone: 0.574), so it was not used.
+- **A free open judge distilled from the EVAL judge.** DeBERTa-v3-large NLI fine-tuned on 1053 claims labelled by
+  Claude Haiku (600 fresh BioASQ questions plus dev questions with no human labels; `src/open_judge.py`). It agreed with
+  Haiku on its validation claims at best κ = 0.504, but with the human labels only at
+  κ = 0.130 on the held-out half (0.232 overall), no better than the earlier local
+  options. So it was not used to re-score the systems, and the results still depend on a Claude judge.
 - **Numbered snippets in the prompt.** Prompt v1 numbered the snippets; the models then wrote "Evidence snippet [3]"
   into answers. v2/v3 fixed this; neither change moved dev ROUGE significantly (`prompts/CHANGELOG.md`).
 - **The fallback sentence** costs ROUGE on every answer M1 empties (finding 1). Keeping the original instead (M1k) keeps
@@ -318,7 +324,7 @@ make data         # splits (IDs only) + PubMedQA from Hugging Face
 make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b (cached in outputs/)
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
-make open-judge   # optional: train + back-test the distilled open judge (GPU, ~8 GB free memory)
+make open-judge   # optional: train + back-test the distilled open judge (did not work well; see above)
 make test         # unit tests (also run by GitHub Actions)
 ```
 
