@@ -161,6 +161,32 @@ def robustness_table():
     return out + [""]
 
 
+def confirm_table():
+    out = ["### Pre-registered confirmation of M2k (fresh data, prediction committed before the runs)", "",
+           "P1: unsupported claims per answer fall (CI below 0). P2: no significant ROUGE-SU4 drop (CI upper bound ≥ 0), "
+           "for both scorers. Baseline: llama3.1:8b B1.", "",
+           "| Data | System | n | Support rate | Fallback % | ΔUnsupported / answer | ΔSU4 (ours) | ΔSU4 (1.5.5-style) | P1 | P2 |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    found = False
+    for name, data in [("confirm_jtrain", "BioASQ jtrain (600)"), ("confirm_pqa", "PubMedQA (500)")]:
+        d = _load(name)
+        if not d:
+            continue
+        found = True
+        for run, s in d["systems"].items():
+            p = s.get("paired_vs_baseline")
+            if not p:
+                out.append(f"| {data} | {label(run)} | {s['n']} | {ci(s['support_rate'])} | – | – | – | – | | |")
+                continue
+            p1 = p["n_unsup"]["hi"] < 0
+            p2 = p["rouge_su4"]["hi"] >= 0 and p["r155_su4_f"]["hi"] >= 0
+            mark = "_m2k_" in run
+            out.append(f"| {data} | {label(run)} | {s['n']} | {ci(s['support_rate'])} | {100 * s['fallback_rate']['mean']:.1f} | "
+                       f"{diff(p['n_unsup'], 3)} | {diff(p['rouge_su4'])} | {diff(p['r155_su4_f'])} | "
+                       f"{('**holds**' if p1 else '**fails**') if mark else ''} | {('**holds**' if p2 else '**fails**') if mark else ''} |")
+    return out + [""] if found else []
+
+
 def open_judge_table():
     ev, op = _load("main_test"), _load("main_test_open")
     if not (ev and op):
@@ -190,6 +216,7 @@ def main():
     lines += m3_table()
     lines += judge_table()
     lines += robustness_table()
+    lines += confirm_table()
     lines += open_judge_table()
     lines += main_table("main_dev", "Dev (200 questions; used for choices, shown for transparency)")
     (ROOT / "results" / "tables.md").write_text("\n".join(lines))

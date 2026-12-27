@@ -174,6 +174,21 @@ Logged list-price cost of EVAL-judge calls for these systems' claims: $0.64 (sha
 | ensemble M2k rewrite, keep if empty vs ensemble B2 | list | 154 | +0.0000 [-0.0051, +0.0048] (n.s.) | -0.058 [-0.104, -0.019] |
 | ensemble M2k rewrite, keep if empty vs ensemble B2 | summary | 154 | -0.0020 [-0.0060, +0.0010] (n.s.) | -0.097 [-0.162, -0.039] |
 
+### Pre-registered confirmation of M2k (fresh data, prediction committed before the runs)
+
+P1: unsupported claims per answer fall (CI below 0). P2: no significant ROUGE-SU4 drop (CI upper bound ≥ 0), for both scorers. Baseline: llama3.1:8b B1.
+
+| Data | System | n | Support rate | Fallback % | ΔUnsupported / answer | ΔSU4 (ours) | ΔSU4 (1.5.5-style) | P1 | P2 |
+|---|---|---|---|---|---|---|---|---|---|
+| BioASQ jtrain (600) | llama3.1 B1 | 600 | 0.807 [0.780, 0.832] | – | – | – | – | | |
+| BioASQ jtrain (600) | llama M1 drop | 600 | 0.885 [0.861, 0.907] | 9.5 | -0.130 [-0.158, -0.102] | -0.0280 [-0.0366, -0.0200] | -0.0238 [-0.0311, -0.0170] |  |  |
+| BioASQ jtrain (600) | llama M2 rewrite | 600 | 0.878 [0.855, 0.901] | 2.8 | -0.108 [-0.137, -0.082] | -0.0078 [-0.0132, -0.0030] | -0.0064 [-0.0113, -0.0022] |  |  |
+| BioASQ jtrain (600) | llama M2k rewrite, keep if empty | 600 | 0.862 [0.837, 0.884] | 0.0 | -0.082 [-0.107, -0.057] | -0.0008 [-0.0040, +0.0024] (n.s.) | -0.0005 [-0.0031, +0.0022] (n.s.) | **holds** | **holds** |
+| PubMedQA (500) | llama3.1 B1 | 500 | 0.557 [0.512, 0.600] | – | – | – | – | | |
+| PubMedQA (500) | llama M1 drop | 500 | 0.760 [0.714, 0.805] | 31.4 | -0.296 [-0.336, -0.256] | -0.0345 [-0.0402, -0.0291] | -0.0341 [-0.0397, -0.0288] |  |  |
+| PubMedQA (500) | llama M2 rewrite | 500 | 0.788 [0.752, 0.825] | 8.4 | -0.264 [-0.304, -0.224] | -0.0139 [-0.0176, -0.0105] | -0.0138 [-0.0174, -0.0104] |  |  |
+| PubMedQA (500) | llama M2k rewrite, keep if empty | 500 | 0.729 [0.691, 0.766] | 0.0 | -0.184 [-0.220, -0.150] | -0.0051 [-0.0072, -0.0030] | -0.0051 [-0.0073, -0.0030] | **holds** | **fails** |
+
 ### Dev (200 questions; used for choices, shown for transparency)
 
 Baseline for paired differences: `dev_b1_llama_v3`. Support judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.

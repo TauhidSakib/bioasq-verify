@@ -86,6 +86,14 @@ finding most in need of confirmation on new data.
 
 {{TABLE:robustness_table}}
 
+{{TABLE:confirm_table}}
+
+**Pre-registered confirmation.** Because M2k was defined after seeing test results, its prediction (P1: fewer
+unsupported claims; P2: no significant ROUGE-SU4 drop on either scorer) was committed before running it on two fresh
+sets. On 600 older BioASQ questions used for no decision, both hold (ROUGE-SU4 {{confirm_jtrain:systems.jtrain_m2k_llama3.paired_vs_baseline.rouge_su4:diff4}}).
+On PubMedQA P1 holds but P2 fails ({{confirm_pqa:systems.pqa_m2k_llama3.paired_vs_baseline.rouge_su4:diff4}}): a likely reason (not tested) is that the PubMedQA baseline
+is poorly supported, so more of each answer gets rewritten.
+
 **Robustness.** With Holm correction over the {{robustness_test:holm_summary.tests:int}} primary comparisons, {{robustness_test:holm_summary.rejected:int}} stay significant, including every
 reduction in unsupported claims. By question type, the support gain of every method holds for summary questions,
 and M1's ROUGE loss is in yes/no, factoid and list answers (not significant for summaries). These answers tend to have
@@ -124,7 +132,8 @@ stating a hedged or partial finding as certain; about a third of rejections may 
   not independent. Results are comparisons between systems under one judge, not absolute faithfulness.
 - 200 human labels with only {{judge_agreement:label_counts.not_supported:int}} "not supported": judge choice is uncertain (wide κ CIs).
 - Two ROUGE scorers (ours and a ROUGE-1.5.5-style one), but not the BioASQ ideal-answer scorer, which is not public.
-- M2k is post hoc (defined after the M1/M1k/M2 test results); it needs confirmation on a new test set.
+- M2k is post hoc (defined after the M1/M1k/M2 test results). A pre-registered check confirmed it on 600 fresh (older)
+  BioASQ questions but not fully on PubMedQA.
 - Compute cuts: B3 on 200 questions, M3 with one seed set, PubMedQA for llama only.
 - Gold snippets only (no retrieval), 7–8B models only.
 - Claude usage: ${{costs:total_usd_list_price:.2f}} at list price (via a subscription), logged per call.
@@ -134,7 +143,8 @@ stating a hedged or partial finding as certain; about a third of rejections may 
 Checking claims against the evidence makes BioASQ answers measurably better supported. Dropping the unsupported
 claims costs ROUGE, and that cost is entirely the answers it empties. Rewriting rejected claims from the evidence
 keeps most of the support gain with a much smaller ROUGE cost, and keeping the original when nothing survives
-(M2k, post hoc) shows no significant ROUGE cost at all. More evidence in the prompt is the simplest way to raise
+(M2k, post hoc) shows no significant ROUGE cost on BioASQ, which a pre-registered check on fresh BioASQ questions
+confirmed; on PubMedQA it still costs a little ROUGE. More evidence in the prompt is the simplest way to raise
 support without any loss.
 
 ## References

@@ -16,7 +16,8 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
 **Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
 also drops depends on what is done with the rejected claims: **dropping** them costs ROUGE, **rewriting** them from the
 evidence mostly does not, and **rewriting while keeping the original when nothing survives** (M2k) gives no significant
-ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see "Scope and limitations").
+ROUGE change on BioASQ. M2k was defined after the test results of M1/M2 had been seen, so it was then checked
+again with a **pre-registered prediction** on 1,100 fresh questions (finding 4): confirmed on BioASQ, not on PubMedQA.
 
 1. **Dropping unsupported claims (M1) raises support but costs ROUGE.** llama3.1:8b: support
    {{main_test:systems.test_b1_llama3_v3.support_rate:ci3}} → {{main_test:systems.test_m1_llama3.support_rate:ci3}};
@@ -42,16 +43,24 @@ ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see
    the output unchanged, marked `flag_unverified` in the output records.
    After Holm correction over all {{robustness_test:holm_summary.tests:int}} primary test comparisons, {{robustness_test:holm_summary.rejected:int}} remain
    significant, including every reduction in unsupported claims.
-4. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
+4. **Pre-registered check of M2k on fresh data.** The prediction (fewer unsupported claims, no significant ROUGE-SU4
+   drop) was committed to `prompts/CHANGELOG.md` before running M2k on 600 older BioASQ questions never used for any
+   decision ("jtrain") and on PubMedQA. **BioASQ: confirmed** — unsupported per answer
+   {{confirm_jtrain:systems.jtrain_m2k_llama3.paired_vs_baseline.n_unsup:diff3}}, ROUGE-SU4
+   {{confirm_jtrain:systems.jtrain_m2k_llama3.paired_vs_baseline.rouge_su4:diff4}} (1.5.5-style {{confirm_jtrain:systems.jtrain_m2k_llama3.paired_vs_baseline.r155_su4_f:diff4}}).
+   **PubMedQA: half confirmed** — unsupported per answer {{confirm_pqa:systems.pqa_m2k_llama3.paired_vs_baseline.n_unsup:diff3}}, but ROUGE-SU4
+   drops a little and significantly ({{confirm_pqa:systems.pqa_m2k_llama3.paired_vs_baseline.rouge_su4:diff4}}). On PubMedQA many more claims are
+   rejected (baseline support {{confirm_pqa:systems.pqa_b1_llama3_v3.support_rate:ci3}}), so more of each answer is rewritten (likely reason; not tested).
+5. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
    {{b3_test:systems.test_b3_llama3_k1.support_rate:ci3}} with 1 snippet to {{b3_test:systems.test_b3_llama3_k10.support_rate:ci3}}
    with 10, while ROUGE-SU4 stays flat ({{b3_test:systems.test_b3_llama3_k1.rouge_su4.mean:.3f}} → {{b3_test:systems.test_b3_llama3_k10.rouge_su4.mean:.3f}}; all
    paired differences vs k=5 not significant).
-5. **The ensemble (B2) gives the best ROUGE** (SU4 {{main_test:systems.test_b2_ensemble_v3.rouge_su4:ci4}}, vs llama
+6. **The ensemble (B2) gives the best ROUGE** (SU4 {{main_test:systems.test_b2_ensemble_v3.rouge_su4:ci4}}, vs llama
    {{main_test:systems.test_b2_ensemble_v3.paired_vs_baseline.rouge_su4:diff4}}) but not a higher support rate than the best single model.
-6. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
+7. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
    top-1 accuracy from {{m3_test:by_type.factoid.curve.0.selective_accuracy_ci:ci3}} to {{m3_test:by_type.factoid.curve.3.selective_accuracy_ci:ci3}},
    at {{m3_test:by_type.factoid.curve.3.coverage:pct}} coverage. For yes/no the samples almost always agree, so abstention changes little.
-7. **On PubMedQA** (500 questions) M1 moves support from {{main_pqa:systems.pqa_b1_llama3_v3.support_rate:ci3}} to
+8. **On PubMedQA** (500 questions) M1 moves support from {{main_pqa:systems.pqa_b1_llama3_v3.support_rate:ci3}} to
    {{main_pqa:systems.pqa_m1_llama3.support_rate:ci3}}, but empties {{main_pqa:systems.pqa_m1_llama3.fallback_rate.mean:pct}} of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
@@ -94,6 +103,8 @@ Read support rates as **relative** comparisons between systems under one fixed j
 {{TABLE:main_table|main_test_vs_ens|M1/M2 on the ensemble, paired against the ensemble}}
 
 {{TABLE:robustness_table}}
+
+{{TABLE:confirm_table}}
 
 {{TABLE:main_table|main_pqa|PubMedQA (pqa_labeled, 500 questions), llama3.1:8b}}
 
@@ -150,6 +161,7 @@ make test         # unit tests (also run by GitHub Actions)
   scorer (`rouge-metric` 1.0.1, average over references, no stemming). The script BioASQ uses for ideal answers is not
   public (its evaluation code says ideal answers are scored by a separate ROUGE script plus manual assessment), so
   absolute values are not comparable with BioASQ leaderboards; paired differences between our systems are the result.
+- **Refusals.** Claude's safety layer refused {{costs:refused_claims:int}} of {{costs:judged_claims_unique:int}} judge calls; a refused claim counts as not supported.
 - **Cost.** Claude was called through the local Claude Code CLI on a subscription; the CLI reports a list price per call,
   logged in `outputs/` and summed in `results/costs.json`: **${{costs:total_usd_list_price:.2f}}** in total for all back-tests,
   judging and error analysis. Local models cost nothing beyond electricity.
@@ -159,7 +171,8 @@ make test         # unit tests (also run by GitHub Actions)
 
 - **M2k is post hoc.** It was defined after the test numbers of M1, M1k and M2 had been seen (logged in
   `prompts/CHANGELOG.md`). It adds no new model calls and has no tuned setting (it is the M1k rule applied to M2), but its
-  test numbers are not a clean held-out result. A fresh test set (e.g. BioASQ 2027) is needed to confirm it.
+  test numbers are not a clean held-out result. The pre-registered check (finding 4) confirmed it on fresh BioASQ
+  questions but not fully on PubMedQA; those jtrain questions are older (in 13b) than the test questions.
 - Cuts made for compute (agreed before the test runs): B3 on a 200-question test subset; M3 with one seed set of 4
   samples (planned: 3 sets); PubMedQA only for the main llama rows.
 - Both judges are Claude models with the same prompt, so they are not independent; a Claude-specific bias would

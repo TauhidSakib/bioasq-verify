@@ -17,7 +17,8 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
 **Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
 also drops depends on what is done with the rejected claims: **dropping** them costs ROUGE, **rewriting** them from the
 evidence mostly does not, and **rewriting while keeping the original when nothing survives** (M2k) gives no significant
-ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see "Scope and limitations").
+ROUGE change on BioASQ. M2k was defined after the test results of M1/M2 had been seen, so it was then checked
+again with a **pre-registered prediction** on 1,100 fresh questions (finding 4): confirmed on BioASQ, not on PubMedQA.
 
 1. **Dropping unsupported claims (M1) raises support but costs ROUGE.** llama3.1:8b: support
    0.854 [0.830, 0.876] → 0.919 [0.901, 0.936];
@@ -43,16 +44,24 @@ ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see
    the output unchanged, marked `flag_unverified` in the output records.
    After Holm correction over all 16 primary test comparisons, 11 remain
    significant, including every reduction in unsupported claims.
-4. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
+4. **Pre-registered check of M2k on fresh data.** The prediction (fewer unsupported claims, no significant ROUGE-SU4
+   drop) was committed to `prompts/CHANGELOG.md` before running M2k on 600 older BioASQ questions never used for any
+   decision ("jtrain") and on PubMedQA. **BioASQ: confirmed** — unsupported per answer
+   -0.082 [-0.107, -0.057], ROUGE-SU4
+   -0.0008 [-0.0040, +0.0024] (not significant) (1.5.5-style -0.0005 [-0.0031, +0.0022] (not significant)).
+   **PubMedQA: half confirmed** — unsupported per answer -0.184 [-0.220, -0.150], but ROUGE-SU4
+   drops a little and significantly (-0.0051 [-0.0072, -0.0030]). On PubMedQA many more claims are
+   rejected (baseline support 0.557 [0.512, 0.600]), so more of each answer is rewritten (likely reason; not tested).
+5. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
    0.664 [0.601, 0.724] with 1 snippet to 0.848 [0.804, 0.890]
    with 10, while ROUGE-SU4 stays flat (0.388 → 0.404; all
    paired differences vs k=5 not significant).
-5. **The ensemble (B2) gives the best ROUGE** (SU4 0.4189 [0.3992, 0.4400], vs llama
+6. **The ensemble (B2) gives the best ROUGE** (SU4 0.4189 [0.3992, 0.4400], vs llama
    +0.0273 [+0.0170, +0.0381]) but not a higher support rate than the best single model.
-6. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
+7. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
    top-1 accuracy from 0.448 [0.376, 0.527] to 0.667 [0.537, 0.796],
    at 32.7% coverage. For yes/no the samples almost always agree, so abstention changes little.
-7. **On PubMedQA** (500 questions) M1 moves support from 0.557 [0.512, 0.600] to
+8. **On PubMedQA** (500 questions) M1 moves support from 0.557 [0.512, 0.600] to
    0.760 [0.714, 0.805], but empties 31.4% of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
@@ -239,6 +248,21 @@ Logged list-price cost of EVAL-judge calls for these systems' claims: $7.68 (sha
 | ensemble M2k rewrite, keep if empty vs ensemble B2 | list | 154 | +0.0000 [-0.0051, +0.0048] (n.s.) | -0.058 [-0.104, -0.019] |
 | ensemble M2k rewrite, keep if empty vs ensemble B2 | summary | 154 | -0.0020 [-0.0060, +0.0010] (n.s.) | -0.097 [-0.162, -0.039] |
 
+### Pre-registered confirmation of M2k (fresh data, prediction committed before the runs)
+
+P1: unsupported claims per answer fall (CI below 0). P2: no significant ROUGE-SU4 drop (CI upper bound ≥ 0), for both scorers. Baseline: llama3.1:8b B1.
+
+| Data | System | n | Support rate | Fallback % | ΔUnsupported / answer | ΔSU4 (ours) | ΔSU4 (1.5.5-style) | P1 | P2 |
+|---|---|---|---|---|---|---|---|---|---|
+| BioASQ jtrain (600) | llama3.1 B1 | 600 | 0.807 [0.780, 0.832] | – | – | – | – | | |
+| BioASQ jtrain (600) | llama M1 drop | 600 | 0.885 [0.861, 0.907] | 9.5 | -0.130 [-0.158, -0.102] | -0.0280 [-0.0366, -0.0200] | -0.0238 [-0.0311, -0.0170] |  |  |
+| BioASQ jtrain (600) | llama M2 rewrite | 600 | 0.878 [0.855, 0.901] | 2.8 | -0.108 [-0.137, -0.082] | -0.0078 [-0.0132, -0.0030] | -0.0064 [-0.0113, -0.0022] |  |  |
+| BioASQ jtrain (600) | llama M2k rewrite, keep if empty | 600 | 0.862 [0.837, 0.884] | 0.0 | -0.082 [-0.107, -0.057] | -0.0008 [-0.0040, +0.0024] (n.s.) | -0.0005 [-0.0031, +0.0022] (n.s.) | **holds** | **holds** |
+| PubMedQA (500) | llama3.1 B1 | 500 | 0.557 [0.512, 0.600] | – | – | – | – | | |
+| PubMedQA (500) | llama M1 drop | 500 | 0.760 [0.714, 0.805] | 31.4 | -0.296 [-0.336, -0.256] | -0.0345 [-0.0402, -0.0291] | -0.0341 [-0.0397, -0.0288] |  |  |
+| PubMedQA (500) | llama M2 rewrite | 500 | 0.788 [0.752, 0.825] | 8.4 | -0.264 [-0.304, -0.224] | -0.0139 [-0.0176, -0.0105] | -0.0138 [-0.0174, -0.0104] |  |  |
+| PubMedQA (500) | llama M2k rewrite, keep if empty | 500 | 0.729 [0.691, 0.766] | 0.0 | -0.184 [-0.220, -0.150] | -0.0051 [-0.0072, -0.0030] | -0.0051 [-0.0073, -0.0030] | **holds** | **fails** |
+
 ### PubMedQA (pqa_labeled, 500 questions), llama3.1:8b
 
 Baseline for paired differences: `pqa_b1_llama3_v3`. Support judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
@@ -309,8 +333,9 @@ make test         # unit tests (also run by GitHub Actions)
   scorer (`rouge-metric` 1.0.1, average over references, no stemming). The script BioASQ uses for ideal answers is not
   public (its evaluation code says ideal answers are scored by a separate ROUGE script plus manual assessment), so
   absolute values are not comparable with BioASQ leaderboards; paired differences between our systems are the result.
+- **Refusals.** Claude's safety layer refused 1 of 6533 judge calls; a refused claim counts as not supported.
 - **Cost.** Claude was called through the local Claude Code CLI on a subscription; the CLI reports a list price per call,
-  logged in `outputs/` and summed in `results/costs.json`: **$63.02** in total for all back-tests,
+  logged in `outputs/` and summed in `results/costs.json`: **$75.13** in total for all back-tests,
   judging and error analysis. Local models cost nothing beyond electricity.
 - **Data is not in this repo.** BioASQ cannot be redistributed: `data/` and anything containing snippets are git-ignored.
 
@@ -318,7 +343,8 @@ make test         # unit tests (also run by GitHub Actions)
 
 - **M2k is post hoc.** It was defined after the test numbers of M1, M1k and M2 had been seen (logged in
   `prompts/CHANGELOG.md`). It adds no new model calls and has no tuned setting (it is the M1k rule applied to M2), but its
-  test numbers are not a clean held-out result. A fresh test set (e.g. BioASQ 2027) is needed to confirm it.
+  test numbers are not a clean held-out result. The pre-registered check (finding 4) confirmed it on fresh BioASQ
+  questions but not fully on PubMedQA; those jtrain questions are older (in 13b) than the test questions.
 - Cuts made for compute (agreed before the test runs): B3 on a 200-question test subset; M3 with one seed set of 4
   samples (planned: 3 sets); PubMedQA only for the main llama rows.
 - Both judges are Claude models with the same prompt, so they are not independent; a Claude-specific bias would
