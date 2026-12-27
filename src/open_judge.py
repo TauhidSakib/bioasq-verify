@@ -54,6 +54,25 @@ def jtrain_items() -> dict[str, dict]:
     return items
 
 
+DEV_RUNS = ["dev_b1_llama_v3", "dev_b1_qwen_v3", "dev_b1_mistral_v3", "dev_b2_ensemble_v3", "dev_m2_llama3",
+            "dev_m2_ensemble"]
+
+
+def dev_extra_items() -> dict[str, dict]:
+    from .judge_agreement import load_labels
+    from .pipeline import claim_items
+    from .score_runs import load_run
+    human_q = {c.split("|")[0] for c in load_labels()}
+    items = {}
+    for run in DEV_RUNS:
+        for r in load_run(run):
+            if r["qid"] in human_q:
+                continue
+            for it in claim_items(r):
+                items[it["claim_id"]] = it
+    return items
+
+
 def label() -> None:
     from .claude_judge import judge_verdicts
     spec = load_config()["judges"]["eval"]
@@ -85,7 +104,14 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
     items = jtrain_items()
     labs = load_cache(ROOT / "outputs" / f"{LABEL_CACHE}.jsonl")
     data = [(premise(it["claim"], it["snippets"]), it["claim"], labs[c]["verdict"] == "supported", c)
-            for c, it in items.items() if c in labs][:limit]
+            for c, it in items.items() if c in labs]
+    # Plus dev claims the EVAL judge already labelled, from dev questions with NO human-labelled claim
+    # (so no human-labelled question, and no claim of one, is ever seen in training).
+    extra = dev_extra_items()
+    ev = load_cache(ROOT / "outputs" / "judge_claude_eval.jsonl")
+    data += [(premise(it["claim"], it["snippets"]), it["claim"], ev[c]["verdict"] == "supported", c)
+             for c, it in extra.items() if c in ev and c not in items]
+    data = data[:limit]
     qids = sorted({d[3].split("|")[0] for d in data})
     random.Random(cfg["seed"]).shuffle(qids)
     val_q = set(qids[: len(qids) // 10])
@@ -151,7 +177,7 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
             OUT_DIR.mkdir(parents=True, exist_ok=True)
             model.save_pretrained(OUT_DIR)
             tok.save_pretrained(OUT_DIR)
-    meta = {"base": BASE, "n_train": len(tr), "n_train_not_supported": n_neg, "n_val": len(va),
+    meta = {"base": BASE, "n_train": len(tr), "n_from_dev_without_human_labels": sum("|" in d[3] and d[3] in extra for d in tr), "n_train_not_supported": n_neg, "n_val": len(va),
             "epochs": epochs, "lr": lr, "batch": batch * accum, "max_len": MAX_LEN,
             "max_premise_words": MAX_PREMISE_WORDS, "label_judge": cfg["judges"]["eval"]["model"],
             "log": log}
