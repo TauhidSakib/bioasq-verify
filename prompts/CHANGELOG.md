@@ -50,3 +50,8 @@ Predictions (paired bootstrap, 95% CI over questions, our ROUGE-SU4 and the ROUG
 - **P2** M2k does not significantly lower ROUGE-SU4: CI upper bound ≥ 0, for both ROUGE scorers.
 - **P3** (replication) M1 lowers ROUGE-SU4 significantly on jtrain.
 All outcomes are reported whatever they are; nothing is re-run or tuned after seeing them.
+**Outcome (2026-12-28, after the runs; nothing re-run or changed):** jtrain: P1 holds, P2 holds (both scorers),
+P3 holds. PubMedQA: P1 holds, **P2 fails** (M2k ROUGE-SU4 −0.0051 [−0.0072, −0.0030], same with the 1.5.5-style
+scorer). Numbers: `results/confirm_jtrain.json`, `results/confirm_pqa.json`. One Haiku call (a jtrain claim) was
+refused by the model's safety layer; such calls are recorded as verdict "refused" and counted as not supported
+(`src/claude_judge.py`; count in `results/costs.json`).
