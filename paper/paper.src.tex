@@ -1,5 +1,5 @@
-\documentclass[10pt,twocolumn]{article}
-\usepackage[a4paper,margin=2cm]{geometry}
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{booktabs}
@@ -7,7 +7,15 @@
 \usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
-\setlength{\columnsep}{0.7cm}
+\usepackage{microtype}
+\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf,margin=0.5cm]{caption}
+\usepackage{enumitem}
+\usepackage{adjustbox}
+\setlist[description]{leftmargin=0pt,itemsep=2pt,font=\normalfont\bfseries}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
 
 \title{Claim-Level Verification of LLM Answers for BioASQ:\\
 Dropping, Rewriting and Keeping Unsupported Claims\\[4pt]
@@ -58,34 +66,38 @@ grounding documents has been studied with dedicated small models such as MiniChe
 a judge. PubMedQA \cite{jin2019} supplies a second test set whose contexts omit each abstract's conclusion.
 
 \section{Data}
-\textbf{BioASQ.} We use the Task B training sets 15b and 13b. The test set is every question in 15b that is not in 13b
+\begin{description}
+\item[BioASQ.] We use the Task B training sets 15b and 13b. The test set is every question in 15b that is not in 13b
 ({{splits:test.n:int}} questions: {{splits:test.by_type.yesno:int}} yes/no, {{splits:test.by_type.factoid:int}} factoid,
 {{splits:test.by_type.list:int}} list, {{splits:test.by_type.summary:int}} summary; {{splits:test.mean_snippets:.1f}} snippets per question on average),
 a time split. The dev set is 200 older questions (50 per type) used for every decision. A second fresh set,
-\emph{jtrain}, has 600 further older questions (150 per type), disjoint from dev and test.\\
-\textbf{PubMedQA.} 500 questions from pqa\_labeled, with the given contexts as evidence.
+\emph{jtrain}, has 600 further older questions (150 per type), disjoint from dev and test.
+\item[PubMedQA.] 500 questions from pqa\_labeled, with the given contexts as evidence.
+\end{description}
 
 \section{Methods}
-\begin{figure*}[t]\centering
-\includegraphics[width=0.9\textwidth]{figures/fig0_pipeline.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/fig0_pipeline.pdf}
 \caption{Pipeline. The FILTER judge acts inside M1/M2; a different EVAL judge measures every reported number.}
 \label{fig:pipeline}
-\end{figure*}
-Figure~\ref{fig:pipeline} shows the pipeline.\\
-\textbf{Generation (B1).} qwen2.5:7b, llama3.1:8b and mistral:7b run locally with Ollama, greedy decoding, one prompt
+\end{figure}
+Figure~\ref{fig:pipeline} shows the pipeline.
+\begin{description}
+\item[Generation (B1).] qwen2.5:7b, llama3.1:8b and mistral:7b run locally with Ollama, greedy decoding, one prompt
 frozen on dev before any test run (prompt history in \texttt{prompts/CHANGELOG.md}). llama3.1:8b had the best dev
-ROUGE and is used for B3, M3 and PubMedQA.\\
-\textbf{Ensemble (B2).} Majority vote for yes/no and list answers, Borda count for factoid, and for the ideal answer the
-medoid of the three answers under ROUGE-SU4.\\
-\textbf{Context length (B3).} The top-$k$ snippets by BM25, $k \in \{1,3,5,10\}$, on 200 test questions.\\
-\textbf{Claims.} A claim is a sentence of the ideal answer with at least 3 words; a leading ``Yes,''/``No,'' is removed.\\
-\textbf{M1 (drop).} Claims the FILTER judge rejects are removed; if none remain, the answer becomes the fallback
-sentence ``The provided evidence does not answer this question.''\\
-\textbf{M2 (rewrite).} Each rejected claim is rewritten once from the evidence by the model that wrote it; the rewrite
-is kept only if the FILTER judge accepts it.\\
-\textbf{M1k, M2k (keep).} As M1/M2, but when nothing survives the original answer is kept and flagged instead of the
-fallback. M1k was defined on dev before its test run; M2k was defined after the M1/M1k/M2 test results had been seen.\\
-\textbf{M3 (abstain).} For yes/no and factoid questions, 4 samples at temperature 0.7; answer only when at least $a$ of 4 agree.
+ROUGE and is used for B3, M3 and PubMedQA.
+\item[Ensemble (B2).] Majority vote for yes/no and list answers, Borda count for factoid, and for the ideal answer the
+medoid of the three answers under ROUGE-SU4.
+\item[Context length (B3).] The top-$k$ snippets by BM25, $k \in \{1,3,5,10\}$, on 200 test questions.
+\item[Claims.] A claim is a sentence of the ideal answer with at least 3 words; a leading ``Yes,''/``No,'' is removed.
+\item[M1 (drop).] Claims the FILTER judge rejects are removed; if none remain, the answer becomes the fallback
+sentence ``The provided evidence does not answer this question.''
+\item[M2 (rewrite).] Each rejected claim is rewritten once from the evidence by the model that wrote it; the rewrite
+is kept only if the FILTER judge accepts it.
+\item[M1k, M2k (keep).] As M1/M2, but when nothing survives the original answer is kept and flagged instead of the
+fallback. M1k was defined on dev before its test run; M2k was defined after the M1/M1k/M2 test results had been seen.
+\item[M3 (abstain).] For yes/no and factoid questions, 4 samples at temperature 0.7; answer only when at least $a$ of 4 agree.
+\end{description}
 
 \section{Measuring support}
 Two judges with the same short prompt are used so that M1/M2 are never scored by the judge that filtered them: the
@@ -101,8 +113,8 @@ and a DeBERTa judge distilled from Haiku all agreed poorly (Section~\ref{sec:fai
 
 {{LTX:judges}}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{figures/fig6_judges.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.75\textwidth]{figures/fig6_judges.pdf}
 \caption{Judge agreement with the human labels (95\% bootstrap CI over the 200 claims).}
 \label{fig:judges}
 \end{figure}
@@ -116,11 +128,11 @@ ideal-answer scorer is not public, so absolute values are not comparable with le
 \section{Results}
 {{LTX:main}}
 
-\begin{figure*}[t]\centering
-\includegraphics[width=0.85\textwidth]{figures/fig4_paired_effects.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/fig4_paired_effects.pdf}
 \caption{Paired effect of each method on test. Filled markers: the 95\% CI excludes 0.}
 \label{fig:effects}
-\end{figure*}
+\end{figure}
 
 \textbf{Dropping (M1).} M1 raises support for every model (Table~\ref{tab:main}): llama goes from
 {{main_test:systems.test_b1_llama3_v3.support_rate:ci3}} to {{main_test:systems.test_m1_llama3.support_rate:ci3}}, and unsupported claims per
@@ -147,30 +159,30 @@ the PubMedQA baseline is poorly supported ({{confirm_pqa:systems.pqa_b1_llama3_v
 
 {{LTX:confirm}}
 
-\begin{figure*}[t]\centering
-\includegraphics[width=0.95\textwidth]{figures/fig5_preregistered.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/fig5_preregistered.pdf}
 \caption{M2k on test (post hoc) and on the two pre-registered sets.}
 \label{fig:confirm}
-\end{figure*}
+\end{figure}
 
 \textbf{Robustness.} With Holm correction over the {{robustness_test:holm_summary.tests:int}} primary test comparisons,
 {{robustness_test:holm_summary.rejected:int}} remain significant, including every reduction in unsupported claims. By question type
 (Figure~\ref{fig:bytype}), M1's ROUGE loss is in yes/no, factoid and list answers and not significant for summaries,
 while M2k reduces unsupported claims in every type.
 
-\begin{figure*}[t]\centering
-\includegraphics[width=0.85\textwidth]{figures/fig7_by_type.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/fig7_by_type.pdf}
 \caption{Effects by question type on test (llama3.1:8b).}
 \label{fig:bytype}
-\end{figure*}
+\end{figure}
 
 \textbf{Context length (B3).} Support rises with the number of snippets, from {{b3_test:systems.test_b3_llama3_k1.support_rate.mean:.3f}} with one snippet to
 {{b3_test:systems.test_b3_llama3_k10.support_rate.mean:.3f}} with ten, while ROUGE-SU4 does not change significantly (Table~\ref{tab:b3}, Figure~\ref{fig:b3}).
 
 {{LTX:b3}}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{figures/fig2_context_length.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.75\textwidth]{figures/fig2_context_length.pdf}
 \caption{B3: support and ROUGE-SU4 against the number of snippets.}
 \label{fig:b3}
 \end{figure}
@@ -182,8 +194,8 @@ but not a higher support rate than the best single model.
 {{m3_test:by_type.factoid.curve.0.selective_accuracy_ci:ci3}} to {{m3_test:by_type.factoid.curve.3.selective_accuracy_ci:ci3}} at
 {{m3_test:by_type.factoid.curve.3.coverage:pct}} coverage (Figure~\ref{fig:m3}). Yes/no samples almost always agree, so the rule rarely abstains.
 
-\begin{figure}[t]\centering
-\includegraphics[width=0.9\columnwidth]{figures/fig3_abstention.pdf}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.65\textwidth]{figures/fig3_abstention.pdf}
 \caption{M3: selective accuracy against coverage.}
 \label{fig:m3}
 \end{figure}
@@ -198,15 +210,17 @@ labelled {{error_analysis:counts.overclaim:int}} as overclaims (a hedged finding
 {{error_analysis:counts.actually_supported:int}} as actually supported, so the EVAL judge leans strict.
 
 \section{What did not work}\label{sec:fail}
-\textbf{Open or local judges.} Quote-then-NLI agreed with the humans at $\kappa$ = {{judge_agreement:heldout_B.eval.kappa:.3f}} on the held-out half;
-MiniCheck-Flan-T5-Large at {{judge_backtest:minicheck_t5.B.kappa:.3f}}; a DeBERTa-v3-large judge fine-tuned on {{open_judge_train:n_train:int}} Haiku-labelled claims
+\begin{description}
+\item[Open or local judges.] Quote-then-NLI agreed with the humans at $\kappa$ = {{judge_agreement:heldout_B.eval.kappa:.3f}} on the held-out half;
+MiniCheck-Flan-T5-Large at {{judge_backtest:minicheck_t5.B.kappa:.3f}}; a DeBERTa-v3-large judge fine-tuned on {{open_judge_train:n_train:,}} Haiku-labelled claims
 at {{judge_backtest:open_deberta_distilled.B.kappa:.3f}}. A cascade (MiniCheck first, Haiku for the rest) sent only
 {{judge_backtest:cascade_mc_t5>claim_haiku.cost.escalated_share:pct}} of claims to Claude but lowered $\kappa$ to {{judge_backtest:cascade_mc_t5>claim_haiku.all.kappa:.3f}}.
-Bespoke-MiniCheck-7B could not be run at a usable speed on our shared machine.\\
-\textbf{The fallback sentence} costs ROUGE on every emptied answer, and keeping the original instead (M1k) keeps most
-unsupported claims (llama {{main_test:systems.test_m1k_llama3.paired_vs_baseline.n_unsup:diff3}}).\\
-\textbf{Numbered snippets} in the first prompt made models cite ``snippet [3]''; later prompts fixed this without a
+Bespoke-MiniCheck-7B could not be run at a usable speed on our shared machine.
+\item[The fallback sentence] costs ROUGE on every emptied answer, and keeping the original instead (M1k) keeps most
+unsupported claims (llama {{main_test:systems.test_m1k_llama3.paired_vs_baseline.n_unsup:diff3}}).
+\item[Numbered snippets] in the first prompt made models cite ``snippet [3]''; later prompts fixed this without a
 significant ROUGE change on dev.
+\end{description}
 
 \section{Limitations}
 Support is measured by an LLM judge ($\kappa \approx 0.57$ with humans). Both judges are Claude models with the same
@@ -214,7 +228,7 @@ prompt, so a Claude-specific bias would affect filter and measurement alike. The
 label each, so inter-annotator agreement was not measured, and only {{judge_agreement:label_counts.not_supported:int}} are ``not supported''.
 M2k is post hoc; its pre-registered check used older BioASQ questions and half failed on PubMedQA. We use only
 7--8B models, gold snippets (no retrieval) and English. Claude's safety layer refused {{costs:refused_claims:int}} of
-{{costs:judged_claims_unique:int}} judge calls (counted as not supported). Logged Claude usage was \${{costs:total_usd_list_price:.2f}} at list price.
+{{costs:judged_claims_unique:,}} judge calls (counted as not supported). Logged Claude usage was \${{costs:total_usd_list_price:.2f}} at list price.
 
 \section{Conclusion}
 Checking claims against the evidence makes BioASQ answers measurably better supported. Dropping unsupported claims

@@ -180,7 +180,7 @@ make test         # unit tests (also run by GitHub Actions)
   scorer (`rouge-metric` 1.0.1, average over references, no stemming). The script BioASQ uses for ideal answers is not
   public (its evaluation code says ideal answers are scored by a separate ROUGE script plus manual assessment), so
   absolute values are not comparable with BioASQ leaderboards; paired differences between our systems are the result.
-- **Refusals.** Claude's safety layer refused {{costs:refused_claims:int}} of {{costs:judged_claims_unique:int}} judge calls; a refused claim counts as not supported.
+- **Refusals.** Claude's safety layer refused {{costs:refused_claims:int}} of {{costs:judged_claims_unique:,}} judge calls; a refused claim counts as not supported.
 - **Cost.** Claude was called through the local Claude Code CLI on a subscription; the CLI reports a list price per call,
   logged in `outputs/` and summed in `results/costs.json`: **${{costs:total_usd_list_price:.2f}}** in total for all back-tests,
   judging and error analysis. Local models cost nothing beyond electricity.

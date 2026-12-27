@@ -127,9 +127,9 @@ def fig_m3():
         ax.errorbar(x, y, yerr=[[p["selective_accuracy_ci"]["mean"] - p["selective_accuracy_ci"]["lo"] for p in cur],
                                 [p["selective_accuracy_ci"]["hi"] - p["selective_accuracy_ci"]["mean"] for p in cur]],
                     color=c, marker=mk, ms=6, mec="white", mew=1, elinewidth=1, capsize=0)
-        for p, xi, yi in zip(cur, x, y) if t == "factoid" else []:
-            ax.annotate(f"≥{p['min_agreement']}/4", (xi, yi), xytext=(4, -10), textcoords="offset points",
-                        fontsize=7, color=INK2)
+        for j, (p, xi, yi) in enumerate(zip(cur, x, y) if t == "factoid" else []):
+            ax.annotate(f"≥{p['min_agreement']}/4", (xi, yi), xytext=(5, -12) if j % 2 else (-8, 8),
+                        textcoords="offset points", fontsize=7, color=INK2, ha="left" if j % 2 else "right")
         name = f"{t} (n={d['by_type'][t]['n']})" + ("" if t == "factoid" else ": samples nearly always agree")
         ax.annotate(name, (x[-1], y[-1]), xytext=(0, 12), textcoords="offset points", fontsize=8, color=INK,
                     ha="left" if t == "factoid" else "right")
@@ -252,7 +252,7 @@ def fig_pipeline():
     """Method overview (static diagram, no data)."""
     from matplotlib.patches import FancyBboxPatch
     fig, ax = plt.subplots(figsize=(9.6, 3.0))
-    ax.set_xlim(0, 104), ax.set_ylim(0, 32), ax.axis("off")
+    ax.set_xlim(0, 104), ax.set_ylim(4, 32), ax.axis("off")
 
     def box(x, y, w, h, text, c=INK2, fill="white", bold=False):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2", fc=fill, ec=c, lw=1.5))
@@ -275,8 +275,6 @@ def fig_pipeline():
     for y in (27, 18.5, 9.5):
         arrow(68.6, 16.5, 73.4, y)
         arrow(86.6, y, 89.4, 16.5)
-    ax.text(1, 2, "Two different judges: the one that filters (Sonnet) never scores its own output. "
-            "Both were chosen on 200 hand-labelled dev claims.", fontsize=7.5, color=INK2)
     _save(fig, "fig0_pipeline")
 
 
