@@ -17,8 +17,9 @@ def load_run(name: str) -> list[dict]:
 
 def summarise(rows: list[dict]) -> dict:
     out = {"n": len(rows)}
-    for m in ["rouge2", "rouge_su4", "words", "latency_s"]:
-        out[m] = boot_ci([r[m] for r in rows])
+    for m in ["rouge2", "rouge_su4", "words", "latency_s", "r155_2_f", "r155_2_r", "r155_su4_f", "r155_su4_r"]:
+        if m in rows[0]:
+            out[m] = boot_ci([r[m] for r in rows])
     yn = [r for r in rows if r["type"] == "yesno"]
     if yn:
         out["yesno_acc"] = boot_ci([r["yn_correct"] for r in yn])

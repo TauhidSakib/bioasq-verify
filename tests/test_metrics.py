@@ -56,3 +56,12 @@ def test_bootstrap_ci_contains_mean_and_paired_detects_shift():
     assert ci["lo"] <= 0.5 <= ci["hi"]
     assert paired_boot([1.0] * 30, [0.0] * 30)["significant"]
     assert not paired_boot([0, 1] * 20, [1, 0] * 20)["significant"]
+
+
+def test_rouge155_identity_and_zero():
+    from src.evaluate import rouge155
+    same = rouge155("the cat sat on the mat", ["the cat sat on the mat"])
+    assert abs(same["r155_2_f"] - 1) < 1e-9 and abs(same["r155_su4_f"] - 1) < 1e-9
+    assert rouge155("", ["the cat"])["r155_su4_f"] == 0.0
+    two = rouge155("the cat sat on the mat", ["the cat sat on the mat", "dogs bark loudly at night"])
+    assert two["r155_2_f"] < 1  # averaged over references (ROUGE-1.5.5 default), not max
