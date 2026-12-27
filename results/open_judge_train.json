@@ -1,0 +1,25 @@
+{
+  "base": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+  "n_train": 1053,
+  "n_from_dev_without_human_labels": 292,
+  "n_train_not_supported": 186,
+  "n_val": 101,
+  "epochs": 2,
+  "lr": 1e-05,
+  "trained_layers": "top half of encoder + head",
+  "dtype": "float32",
+  "batch": 16,
+  "max_len": 384,
+  "max_premise_words": 250,
+  "label_judge": "claude-haiku-5-5",
+  "log": [
+    {
+      "epoch": 0,
+      "val_best_kappa_vs_eval_judge": 0.5044160942100097
+    },
+    {
+      "epoch": 1,
+      "val_best_kappa_vs_eval_judge": 0.39197324414715695
+    }
+  ]
+}

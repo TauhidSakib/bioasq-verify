@@ -55,3 +55,6 @@ P3 holds. PubMedQA: P1 holds, **P2 fails** (M2k ROUGE-SU4 −0.0051 [−0.0072, 
 scorer). Numbers: `results/confirm_jtrain.json`, `results/confirm_pqa.json`. One Haiku call (a jtrain claim) was
 refused by the model's safety layer; such calls are recorded as verdict "refused" and counted as not supported
 (`src/claude_judge.py`; count in `results/costs.json`).
+**Open judge outcome (2026-12-28):** human-label kappa A 0.386, B 0.130 (threshold 0.5 chosen on A); not used for
+re-scoring. Training settings that had to change to run at all: float32 (float16 gave NaN losses), batch 1 x 16
+accumulation, top half of the encoder trained, max length 384 (GPU memory shared with another workload).

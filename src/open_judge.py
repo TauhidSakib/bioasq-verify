@@ -25,8 +25,8 @@ BASE = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
 OUT_DIR = ROOT / "models" / "open_judge"
 JTRAIN_RUNS = ["jtrain_b1_llama3_v3"]
 LABEL_CACHE = "judge_claude_jtrain_eval"
-MAX_PREMISE_WORDS = 300
-MAX_LEN = 448
+MAX_PREMISE_WORDS = 250
+MAX_LEN = 384
 
 
 def premise(claim: str, snippets: list[str]) -> str:
@@ -92,7 +92,7 @@ def _device():
     return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 
-def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, limit: int | None = None) -> None:
+def train(epochs: int = 2, lr: float = 1e-5, batch: int = 1, accum: int = 16, limit: int | None = None) -> None:
     import numpy as np
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
@@ -121,16 +121,23 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
     print(f"train {len(tr)} (not supported {n_neg}), val {len(va)}", flush=True)
 
     tok = AutoTokenizer.from_pretrained(BASE)
-    model = AutoModelForSequenceClassification.from_pretrained(BASE)
+    # float32: the checkpoint loads as float16 by default, and float16 training gave NaN losses.
+    model = AutoModelForSequenceClassification.from_pretrained(BASE, dtype=torch.float32)
+    # Train only the top half of the encoder (+ head): fits in GPU memory shared with other workloads.
+    n_layers = model.config.num_hidden_layers
+    for name, prm in model.named_parameters():
+        if "embeddings" in name or any(f"layer.{i}." in name for i in range(n_layers // 2)):
+            prm.requires_grad = False
     l2i = {k.lower(): v for k, v in model.config.label2id.items()}
     ent, neu = l2i["entailment"], l2i.get("neutral", l2i.get("not_entailment"))
     dev = _device()
+    model.gradient_checkpointing_enable()  # fits in GPU memory shared with other workloads (batch 1)
     model.to(dev)
     # Class weights: not-supported claims are rare; weight them by the inverse class frequency.
     w = torch.ones(model.config.num_labels)
     w[neu] = (len(tr) - n_neg) / max(n_neg, 1)
     lossf = torch.nn.CrossEntropyLoss(weight=w.to(dev))
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
+    opt = torch.optim.AdamW([q for q in model.parameters() if q.requires_grad], lr=lr, weight_decay=0.01)
     steps = epochs * (len(tr) // (batch * accum) + 1)
     sch = get_linear_schedule_with_warmup(opt, int(0.1 * steps), steps)
 
@@ -140,7 +147,7 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
         with torch.no_grad():
             for i in range(0, len(rows), 8):
                 b = rows[i:i + 8]
-                enc = tok([r[0] for r in b], [r[1] for r in b], truncation="only_first", max_length=MAX_LEN,
+                enc = tok([r[0] for r in b], [r[1] for r in b], truncation="longest_first", max_length=MAX_LEN,
                           padding=True, return_tensors="pt").to(dev)
                 lg = model(**enc).logits.float()
                 p = torch.softmax(lg[:, [ent, neu]], -1)[:, 0]
@@ -154,7 +161,7 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
         random.Random(cfg["seed"] + ep).shuffle(tr)
         for i in range(0, len(tr), batch):
             b = tr[i:i + batch]
-            enc = tok([r[0] for r in b], [r[1] for r in b], truncation="only_first", max_length=MAX_LEN,
+            enc = tok([r[0] for r in b], [r[1] for r in b], truncation="longest_first", max_length=MAX_LEN,
                       padding=True, return_tensors="pt").to(dev)
             y = torch.tensor([ent if r[2] else neu for r in b], device=dev)
             loss = lossf(model(**enc).logits.float(), y) / accum
@@ -178,7 +185,7 @@ def train(epochs: int = 2, lr: float = 1e-5, batch: int = 4, accum: int = 4, lim
             model.save_pretrained(OUT_DIR)
             tok.save_pretrained(OUT_DIR)
     meta = {"base": BASE, "n_train": len(tr), "n_from_dev_without_human_labels": sum("|" in d[3] and d[3] in extra for d in tr), "n_train_not_supported": n_neg, "n_val": len(va),
-            "epochs": epochs, "lr": lr, "batch": batch * accum, "max_len": MAX_LEN,
+            "epochs": epochs, "lr": lr, "trained_layers": "top half of encoder + head", "dtype": "float32", "batch": batch * accum, "max_len": MAX_LEN,
             "max_premise_words": MAX_PREMISE_WORDS, "label_judge": cfg["judges"]["eval"]["model"],
             "log": log}
     (ROOT / "results" / "open_judge_train.json").write_text(json.dumps(meta, indent=2))
@@ -200,7 +207,7 @@ class _Scorer:
         with self.torch.no_grad():
             for i in range(0, len(pairs), 8):
                 b = pairs[i:i + 8]
-                enc = self.tok([p for p, _ in b], [h for _, h in b], truncation="only_first",
+                enc = self.tok([p for p, _ in b], [h for _, h in b], truncation="longest_first",
                                max_length=MAX_LEN, padding=True, return_tensors="pt").to(self.model.device)
                 lg = self.model(**enc).logits.float()
                 out += self.torch.softmax(lg[:, self.idx], -1)[:, 0].cpu().tolist()
