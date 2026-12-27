@@ -13,36 +13,52 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
 
 ## Main findings (BioASQ test: {{splits:test.n:int}} questions that are new in 15b, unseen during development)
 
-1. **Dropping unsupported claims (M1) raises the claim support rate**: llama3.1:8b goes from
-   {{main_test:systems.test_b1_llama3_v3.support_rate:ci3}} to {{main_test:systems.test_m1_llama3.support_rate:ci3}};
-   unsupported claims per answer change by {{main_test:systems.test_m1_llama3.paired_vs_baseline.n_unsup:diff3}}.
-   The ensemble shows the same pattern ({{main_test:systems.test_b2_ensemble_v3.support_rate:ci3}} →
-   {{main_test:systems.test_m1_ensemble.support_rate:ci3}}).
-2. **ROUGE does drop, and all of the drop comes from answers M1 empties.** ROUGE-SU4 changes by
-   {{main_test:systems.test_m1_llama3.paired_vs_baseline.rouge_su4:diff4}} for llama. In
-   {{fallback_analysis_test:test_m1_llama3.n_fallback:int}} of {{fallback_analysis_test:test_m1_llama3.n:int}} answers every claim was
-   rejected and the answer became the fallback sentence ("The provided evidence does not answer this question.").
-   On the other questions ROUGE-SU4 is unchanged ({{fallback_analysis_test:test_m1_llama3.non_fallback_dSU4:diff4}}).
-   The emptied answers were almost all one-claim answers that the separate evaluation judge also rejected
-   ({{fallback_analysis_test:test_m1_llama3.fallback_baseline_unsup:.2f}} unsupported of {{fallback_analysis_test:test_m1_llama3.fallback_baseline_claims:.2f}} claims on average).
-   So the answer to the research question is **"yes for multi-claim answers; no overall"**: the
-   remaining cost is a choice between a short wrong answer and no answer.
-3. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
+**Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
+also drops depends on what is done with the rejected claims: **dropping** them costs ROUGE, **rewriting** them from the
+evidence mostly does not, and **rewriting while keeping the original when nothing survives** (M2k) gives no significant
+ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see "Scope and limitations").
+
+1. **Dropping unsupported claims (M1) raises support but costs ROUGE.** llama3.1:8b: support
+   {{main_test:systems.test_b1_llama3_v3.support_rate:ci3}} → {{main_test:systems.test_m1_llama3.support_rate:ci3}};
+   unsupported claims per answer {{main_test:systems.test_m1_llama3.paired_vs_baseline.n_unsup:diff3}}; ROUGE-SU4
+   {{main_test:systems.test_m1_llama3.paired_vs_baseline.rouge_su4:diff4}}. **All of the ROUGE drop comes from answers M1 empties**:
+   in {{fallback_analysis_test:test_m1_llama3.n_fallback:int}} of {{fallback_analysis_test:test_m1_llama3.n:int}} answers every claim was
+   rejected and the answer became the fallback sentence ("The provided evidence does not answer this question.");
+   on the other questions ROUGE-SU4 is unchanged ({{fallback_analysis_test:test_m1_llama3.non_fallback_dSU4:diff4}}).
+2. **Rewriting rejected claims from the evidence (M2) keeps most of the gain at a much smaller ROUGE cost.** llama:
+   support {{main_test:systems.test_m2_llama3.support_rate:ci3}}, unsupported per answer
+   {{main_test:systems.test_m2_llama3.paired_vs_baseline.n_unsup:diff3}}, ROUGE-SU4 {{main_test:systems.test_m2_llama3.paired_vs_baseline.rouge_su4:diff4}},
+   fallback answers {{main_test:systems.test_m2_llama3.fallback_rate.mean:pct}} (M1: {{main_test:systems.test_m1_llama3.fallback_rate.mean:pct}}).
+   The ROUGE cost is small but not zero: it is significant for the ensemble ({{main_test_vs_ens:systems.test_m2_ensemble.paired_vs_baseline.rouge_su4:diff4}})
+   and, with the ROUGE-1.5.5-style scorer, for llama too ({{main_test:systems.test_m2_llama3.paired_vs_baseline.r155_su4_f:diff4}}).
+3. **Keeping the original answer when nothing survives (M2k) removes the ROUGE cost.** llama: support
+   {{main_test:systems.test_m2k_llama3.support_rate:ci3}}, unsupported per answer {{main_test:systems.test_m2k_llama3.paired_vs_baseline.n_unsup:diff3}},
+   ROUGE-SU4 {{main_test:systems.test_m2k_llama3.paired_vs_baseline.rouge_su4:diff4}}. Ensemble: support
+   {{main_test_vs_ens:systems.test_b2_ensemble_v3.support_rate:ci3}} → {{main_test_vs_ens:systems.test_m2k_ensemble.support_rate:ci3}},
+   unsupported per answer {{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.n_unsup:diff3}},
+   ROUGE-SU4 {{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.rouge_su4:diff4}}. With the ROUGE-1.5.5-style scorer M2k is
+   also not significant (llama {{main_test:systems.test_m2k_llama3.paired_vs_baseline.r155_su4_f:diff4}}, ensemble
+   {{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.r155_su4_f:diff4}}). The price: answers the filter could not fix stay in
+   the output unchanged, marked `flag_unverified` in the output records.
+   After Holm correction over all {{robustness_test:holm_summary.tests:int}} primary test comparisons, {{robustness_test:holm_summary.rejected:int}} remain
+   significant, including every reduction in unsupported claims.
+4. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
    {{b3_test:systems.test_b3_llama3_k1.support_rate:ci3}} with 1 snippet to {{b3_test:systems.test_b3_llama3_k10.support_rate:ci3}}
    with 10, while ROUGE-SU4 stays flat ({{b3_test:systems.test_b3_llama3_k1.rouge_su4.mean:.3f}} → {{b3_test:systems.test_b3_llama3_k10.rouge_su4.mean:.3f}}; all
    paired differences vs k=5 not significant).
-4. **The ensemble (B2) gives the best ROUGE** (SU4 {{main_test:systems.test_b2_ensemble_v3.rouge_su4:ci4}}, vs llama
+5. **The ensemble (B2) gives the best ROUGE** (SU4 {{main_test:systems.test_b2_ensemble_v3.rouge_su4:ci4}}, vs llama
    {{main_test:systems.test_b2_ensemble_v3.paired_vs_baseline.rouge_su4:diff4}}) but not a higher support rate than the best single model.
-5. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
+6. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
    top-1 accuracy from {{m3_test:by_type.factoid.curve.0.selective_accuracy_ci:ci3}} to {{m3_test:by_type.factoid.curve.3.selective_accuracy_ci:ci3}},
    at {{m3_test:by_type.factoid.curve.3.coverage:pct}} coverage. For yes/no the samples almost always agree, so abstention changes little.
-6. **On PubMedQA** (500 questions) M1 moves support from {{main_pqa:systems.pqa_b1_llama3_v3.support_rate:ci3}} to
+7. **On PubMedQA** (500 questions) M1 moves support from {{main_pqa:systems.pqa_b1_llama3_v3.support_rate:ci3}} to
    {{main_pqa:systems.pqa_m1_llama3.support_rate:ci3}}, but empties {{main_pqa:systems.pqa_m1_llama3.fallback_rate.mean:pct}} of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
-**M2 (rewrite) is still running**: its results will be added here when the run finishes. Nothing above depends on it.
-
 ![Support vs ROUGE](figures/fig1_support_vs_rouge_test.png)
+
+*Each point is one system on the 619 test questions. The ROUGE CIs are wide because questions differ a lot;
+the paired differences above (same questions, two systems) are much tighter.*
 
 ## How support is measured (and how much to trust it)
 
@@ -75,6 +91,10 @@ Read support rates as **relative** comparisons between systems under one fixed j
 
 {{TABLE:m3_table}}
 
+{{TABLE:main_table|main_test_vs_ens|M1/M2 on the ensemble, paired against the ensemble}}
+
+{{TABLE:robustness_table}}
+
 {{TABLE:main_table|main_pqa|PubMedQA (pqa_labeled, 500 questions), llama3.1:8b}}
 
 ## Error analysis
@@ -95,10 +115,16 @@ background knowledge {{error_analysis:counts.background_knowledge:int}}, other {
   why the final judges are Claude models, which costs money (below) and means the judges are not local or open.
 - **A local filter judge.** The plan was Bespoke-MiniCheck-7B (free, local). Its dev back-test stopped at 170/200 claims
   because another workload on the same machine was using the Ollama server, so it could not be run at a usable speed.
+  The smaller MiniCheck-Flan-T5-Large (run on CPU) finished but agreed poorly with the human labels:
+  κ = {{judge_backtest:minicheck_t5.B.kappa:.3f}} on the held-out half, {{judge_backtest:minicheck_t5.all.kappa:.3f}} overall.
+  A cascade (MiniCheck accepts confident claims, Claude Haiku checks the rest) sent only
+  {{judge_backtest:cascade_mc_t5>claim_haiku.cost.escalated_share:pct}} of claims to Claude, but lowered κ to {{judge_backtest:cascade_mc_t5>claim_haiku.all.kappa:.3f}}
+  (Haiku alone: {{judge_backtest:claim_haiku.all.kappa:.3f}}), so it was not used.
 - **Numbered snippets in the prompt.** Prompt v1 numbered the snippets; the models then wrote "Evidence snippet [3]"
   into answers. v2/v3 fixed this; neither change moved dev ROUGE significantly (`prompts/CHANGELOG.md`).
-- **The fallback sentence** costs ROUGE on every answer M1 empties (finding 2). Keeping the original answer instead would
-  keep ROUGE but also keep the unsupported claim; we report the trade-off rather than tune it on test.
+- **The fallback sentence** costs ROUGE on every answer M1 empties (finding 1). Keeping the original instead (M1k) keeps
+  ROUGE but also keeps most unsupported claims: llama unsupported per answer changes by only
+  {{main_test:systems.test_m1k_llama3.paired_vs_baseline.n_unsup:diff3}} (M1: {{main_test:systems.test_m1_llama3.paired_vs_baseline.n_unsup:diff3}}).
 
 ## Setup and reproduction
 
@@ -109,7 +135,8 @@ make data         # splits (IDs only) + PubMedQA from Hugging Face
 make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b (cached in outputs/)
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
-make test         # unit tests
+make open-judge   # optional: train + back-test the distilled open judge (GPU, ~8 GB free memory)
+make test         # unit tests (also run by GitHub Actions)
 ```
 
 - **Data split.** Test = the {{splits:test.n:int}} questions present in BioASQ training 15b but not in 13b (a time split); dev = 200
@@ -119,8 +146,10 @@ make test         # unit tests
 - **Generation.** Greedy (temperature 0, seed 13) for B1/B2/M1/M2. M3 uses 4 samples at temperature 0.7.
 - **Statistics.** 95% percentile-bootstrap CIs over questions (2,000 resamples); paired bootstrap for differences;
   "not significant" whenever the CI includes 0.
-- **ROUGE** is our own implementation (ROUGE-2 and ROUGE-SU4 F1, max over reference answers), not the official BioASQ
-  scorer, so absolute values are not comparable with BioASQ leaderboards.
+- **ROUGE.** Two scorers: our own (ROUGE-2 and ROUGE-SU4 F1, max over reference answers) and a ROUGE-1.5.5-style
+  scorer (`rouge-metric` 1.0.1, average over references, no stemming). The script BioASQ uses for ideal answers is not
+  public (its evaluation code says ideal answers are scored by a separate ROUGE script plus manual assessment), so
+  absolute values are not comparable with BioASQ leaderboards; paired differences between our systems are the result.
 - **Cost.** Claude was called through the local Claude Code CLI on a subscription; the CLI reports a list price per call,
   logged in `outputs/` and summed in `results/costs.json`: **${{costs:total_usd_list_price:.2f}}** in total for all back-tests,
   judging and error analysis. Local models cost nothing beyond electricity.
@@ -128,6 +157,9 @@ make test         # unit tests
 
 ## Scope and limitations
 
+- **M2k is post hoc.** It was defined after the test numbers of M1, M1k and M2 had been seen (logged in
+  `prompts/CHANGELOG.md`). It adds no new model calls and has no tuned setting (it is the M1k rule applied to M2), but its
+  test numbers are not a clean held-out result. A fresh test set (e.g. BioASQ 2027) is needed to confirm it.
 - Cuts made for compute (agreed before the test runs): B3 on a 200-question test subset; M3 with one seed set of 4
   samples (planned: 3 sets); PubMedQA only for the main llama rows.
 - Both judges are Claude models with the same prompt, so they are not independent; a Claude-specific bias would

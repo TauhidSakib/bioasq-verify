@@ -13,6 +13,9 @@ check and asks whether they make answers more supported without lowering ROUGE, 
   "The provided evidence does not answer this question."
 - **M2 rewrite**: rewrite each rejected claim from the evidence with the generating model; keep the rewrite only if the
   filter judge accepts it.
+- **M1k / M2k** (variants): as M1 / M2, but when nothing survives the original answer is kept, marked unverified,
+  instead of the fallback sentence. M1k was defined on dev before its test run; **M2k was defined after the M1/M1k/M2
+  test results had been seen** and is reported as post hoc.
 - **M3 abstain**: for exact answers (yes/no, factoid), sample 4 answers and answer only if enough of them agree.
 
 It also measures how support changes with the amount of evidence in the prompt (B3) and with a three-model
@@ -70,6 +73,25 @@ whole loss is the {{fallback_analysis_test:test_m1_llama3.n_fallback:int}} answe
 falls from {{fallback_analysis_test:test_m1_llama3.fallback_baseline_SU4:.3f}} to {{fallback_analysis_test:test_m1_llama3.fallback_m1_SU4:.3f}}. The dev results showed the same pattern before test was scored
 (`results/fallback_analysis_dev.json`).
 
+**M2 and M2k.** Rewriting rejected claims (M2) keeps most of M1's gain in support ({{main_test:systems.test_m2_llama3.support_rate:ci3}} for llama)
+while emptying far fewer answers ({{main_test:systems.test_m2_llama3.fallback_rate.mean:pct}} vs {{main_test:systems.test_m1_llama3.fallback_rate.mean:pct}}). Its ROUGE cost is small:
+{{main_test:systems.test_m2_llama3.paired_vs_baseline.rouge_su4:diff4}} for llama with our scorer, but significant with the ROUGE-1.5.5-style scorer
+({{main_test:systems.test_m2_llama3.paired_vs_baseline.r155_su4_f:diff4}}) and for the ensemble ({{main_test_vs_ens:systems.test_m2_ensemble.paired_vs_baseline.rouge_su4:diff4}}).
+M2k removes that cost: no significant ROUGE change for either model under either scorer (ensemble: {{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.rouge_su4:diff4}}
+ours, {{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.r155_su4_f:diff4}} 1.5.5-style), while unsupported claims per answer still fall
+({{main_test_vs_ens:systems.test_m2k_ensemble.paired_vs_baseline.n_unsup:diff3}}). Because M2k was defined after seeing test results, this is the
+finding most in need of confirmation on new data.
+
+{{TABLE:main_table|main_test_vs_ens|5.2 Ensemble systems, paired against the ensemble}}
+
+{{TABLE:robustness_table}}
+
+**Robustness.** With Holm correction over the {{robustness_test:holm_summary.tests:int}} primary comparisons, {{robustness_test:holm_summary.rejected:int}} stay significant, including every
+reduction in unsupported claims. By question type, the support gain of every method holds for summary questions,
+and M1's ROUGE loss is in yes/no, factoid and list answers (not significant for summaries). These answers tend to have
+fewer claims, which fits the fallback analysis (emptied answers are mostly one-claim answers), but this link was not
+tested directly.
+
 {{TABLE:b3_table}}
 
 **B3.** With more snippets the answers are better supported (1 → 10 snippets: {{b3_test:systems.test_b3_llama3_k1.support_rate.mean:.3f}} →
@@ -82,7 +104,7 @@ fewer snippets the model fills gaps from its own knowledge, which the judge coun
 accuracy to {{m3_test:by_type.factoid.curve.3.selective_accuracy_ci:ci3}} at {{m3_test:by_type.factoid.curve.3.coverage:pct}} coverage. Yes/no samples nearly always agree,
 so the rule rarely abstains there.
 
-{{TABLE:main_table|main_pqa|5.2 PubMedQA}}
+{{TABLE:main_table|main_pqa|5.3 PubMedQA}}
 
 **PubMedQA.** Support is much lower than on BioASQ ({{main_pqa:systems.pqa_b1_llama3_v3.support_rate.mean:.3f}}), and M1 empties
 {{main_pqa:systems.pqa_m1_llama3.fallback_rate.mean:pct}} of answers. A likely reason, not tested here, is that PubMedQA contexts omit the abstract's
@@ -101,17 +123,19 @@ stating a hedged or partial finding as certain; about a third of rejections may 
 - Support is measured by an LLM judge (κ ≈ 0.57 with humans). Both judges are Claude models with the same prompt, so they are
   not independent. Results are comparisons between systems under one judge, not absolute faithfulness.
 - 200 human labels with only {{judge_agreement:label_counts.not_supported:int}} "not supported": judge choice is uncertain (wide κ CIs).
-- Our own ROUGE implementation, not the official BioASQ scorer.
+- Two ROUGE scorers (ours and a ROUGE-1.5.5-style one), but not the BioASQ ideal-answer scorer, which is not public.
+- M2k is post hoc (defined after the M1/M1k/M2 test results); it needs confirmation on a new test set.
 - Compute cuts: B3 on 200 questions, M3 with one seed set, PubMedQA for llama only.
 - Gold snippets only (no retrieval), 7–8B models only.
 - Claude usage: ${{costs:total_usd_list_price:.2f}} at list price (via a subscription), logged per call.
 
 ## 8. Conclusion
 
-Checking claims against the evidence and dropping the unsupported ones makes BioASQ answers measurably better supported,
-and costs no ROUGE on answers that keep at least one claim. The ROUGE cost of M1 is entirely the answers it empties.
-For such questions the choice is between an answer the evidence does not support and no answer, and ROUGE rewards the
-former. More evidence in the prompt is the simplest way to raise support without any loss.
+Checking claims against the evidence makes BioASQ answers measurably better supported. Dropping the unsupported
+claims costs ROUGE, and that cost is entirely the answers it empties. Rewriting rejected claims from the evidence
+keeps most of the support gain with a much smaller ROUGE cost, and keeping the original when nothing survives
+(M2k, post hoc) shows no significant ROUGE cost at all. More evidence in the prompt is the simplest way to raise
+support without any loss.
 
 ## References
 

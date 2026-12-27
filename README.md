@@ -14,36 +14,52 @@ All numbers below are printed by code from `results/` (`make report`); nothing i
 
 ## Main findings (BioASQ test: 619 questions that are new in 15b, unseen during development)
 
-1. **Dropping unsupported claims (M1) raises the claim support rate**: llama3.1:8b goes from
-   0.854 [0.830, 0.876] to 0.919 [0.901, 0.936];
-   unsupported claims per answer change by -0.110 [-0.139, -0.084].
-   The ensemble shows the same pattern (0.844 [0.820, 0.868] →
-   0.908 [0.888, 0.926]).
-2. **ROUGE does drop, and all of the drop comes from answers M1 empties.** ROUGE-SU4 changes by
-   -0.0248 [-0.0339, -0.0165] for llama. In
-   49 of 619 answers every claim was
-   rejected and the answer became the fallback sentence ("The provided evidence does not answer this question.").
-   On the other questions ROUGE-SU4 is unchanged (+0.0001 [-0.0013, +0.0012] (not significant)).
-   The emptied answers were almost all one-claim answers that the separate evaluation judge also rejected
-   (0.92 unsupported of 1.06 claims on average).
-   So the answer to the research question is **"yes for multi-claim answers; no overall"**: the
-   remaining cost is a choice between a short wrong answer and no answer.
-3. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
+**Short answer to the research question:** checking claims raises the support rate in every setting. Whether ROUGE
+also drops depends on what is done with the rejected claims: **dropping** them costs ROUGE, **rewriting** them from the
+evidence mostly does not, and **rewriting while keeping the original when nothing survives** (M2k) gives no significant
+ROUGE change. M2k was defined after the test results of M1/M2 had been seen (see "Scope and limitations").
+
+1. **Dropping unsupported claims (M1) raises support but costs ROUGE.** llama3.1:8b: support
+   0.854 [0.830, 0.876] → 0.919 [0.901, 0.936];
+   unsupported claims per answer -0.110 [-0.139, -0.084]; ROUGE-SU4
+   -0.0248 [-0.0339, -0.0165]. **All of the ROUGE drop comes from answers M1 empties**:
+   in 49 of 619 answers every claim was
+   rejected and the answer became the fallback sentence ("The provided evidence does not answer this question.");
+   on the other questions ROUGE-SU4 is unchanged (+0.0001 [-0.0013, +0.0012] (not significant)).
+2. **Rewriting rejected claims from the evidence (M2) keeps most of the gain at a much smaller ROUGE cost.** llama:
+   support 0.908 [0.890, 0.927], unsupported per answer
+   -0.087 [-0.113, -0.065], ROUGE-SU4 -0.0055 [-0.0128, +0.0005] (not significant),
+   fallback answers 2.7% (M1: 7.9%).
+   The ROUGE cost is small but not zero: it is significant for the ensemble (-0.0099 [-0.0166, -0.0040])
+   and, with the ROUGE-1.5.5-style scorer, for llama too (-0.0054 [-0.0096, -0.0018]).
+3. **Keeping the original answer when nothing survives (M2k) removes the ROUGE cost.** llama: support
+   0.896 [0.877, 0.915], unsupported per answer -0.066 [-0.090, -0.045],
+   ROUGE-SU4 +0.0031 [-0.0005, +0.0066] (not significant). Ensemble: support
+   0.844 [0.820, 0.868] → 0.891 [0.870, 0.910],
+   unsupported per answer -0.074 [-0.099, -0.052],
+   ROUGE-SU4 -0.0011 [-0.0046, +0.0021] (not significant). With the ROUGE-1.5.5-style scorer M2k is
+   also not significant (llama +0.0002 [-0.0016, +0.0017] (not significant), ensemble
+   -0.0012 [-0.0031, +0.0004] (not significant)). The price: answers the filter could not fix stay in
+   the output unchanged, marked `flag_unverified` in the output records.
+   After Holm correction over all 16 primary test comparisons, 11 remain
+   significant, including every reduction in unsupported claims.
+4. **More evidence in the prompt means more supported claims** (B3, test subset of 200): support rises from
    0.664 [0.601, 0.724] with 1 snippet to 0.848 [0.804, 0.890]
    with 10, while ROUGE-SU4 stays flat (0.388 → 0.404; all
    paired differences vs k=5 not significant).
-4. **The ensemble (B2) gives the best ROUGE** (SU4 0.4189 [0.3992, 0.4400], vs llama
+5. **The ensemble (B2) gives the best ROUGE** (SU4 0.4189 [0.3992, 0.4400], vs llama
    +0.0273 [+0.0170, +0.0381]) but not a higher support rate than the best single model.
-5. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
+6. **Abstention (M3) helps factoid questions only**: answering only when all 4 samples agree raises factoid
    top-1 accuracy from 0.448 [0.376, 0.527] to 0.667 [0.537, 0.796],
    at 32.7% coverage. For yes/no the samples almost always agree, so abstention changes little.
-6. **On PubMedQA** (500 questions) M1 moves support from 0.557 [0.512, 0.600] to
+7. **On PubMedQA** (500 questions) M1 moves support from 0.557 [0.512, 0.600] to
    0.760 [0.714, 0.805], but empties 31.4% of answers
    (a likely reason: PubMedQA contexts leave out each abstract's conclusion, so answers often state a conclusion the context does not contain; not tested).
 
-**M2 (rewrite) is still running**: its results will be added here when the run finishes. Nothing above depends on it.
-
 ![Support vs ROUGE](figures/fig1_support_vs_rouge_test.png)
+
+*Each point is one system on the 619 test questions. The ROUGE CIs are wide because questions differ a lot;
+the paired differences above (same questions, two systems) are much tighter.*
 
 ## How support is measured (and how much to trust it)
 
@@ -72,6 +88,8 @@ Options were compared on one half of the labels and reported on the other (held-
 | Claude Opus 5.5, one call per answer | 0.566 | 0.555 | 0.562 [0.402, 0.711] | 0.883 | 0.905 | 0.0138 | 5.01 |
 | Claude Haiku 5.5, per claim | 0.629 | 0.531 | 0.574 [0.407, 0.724] | 0.898 | 0.810 | 0.0008 | 5.54 |
 | Claude Sonnet 5.5, per claim | 0.784 | 0.524 | 0.634 [0.414, 0.807] | 0.939 | 0.571 | 0.0099 | 4.49 |
+| MiniCheck-Flan-T5-Large (local, thr 0.85) | 0.243 | 0.087 | 0.161 [0.013, 0.321] | 0.766 | 0.429 | 0.0000 | 3.64 |
+| cascade: MiniCheck-T5 accepts if p ≥ 0.95, else Claude Haiku | 0.709 | 0.357 | 0.508 | 0.898 | 0.619 | 0.0003 | – |
 
 The EVAL judge agrees with the human labels at κ = 0.574 [0.407, 0.724]
 (held-out half: 0.531). All Claude options have overlapping CIs; Haiku was taken as the cheapest
@@ -83,16 +101,22 @@ Read support rates as **relative** comparisons between systems under one fixed j
 
 ### Main results, BioASQ test
 
-Baseline for paired differences: `test_b1_llama3_v3`. EVAL judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
+Baseline for paired differences: `test_b1_llama3_v3`. Support judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
 
-| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | ROUGE-2 | ROUGE-SU4 | Words | ΔSU4 vs baseline | ΔUnsupported / answer |
-|---|---|---|---|---|---|---|---|---|---|---|
-| qwen2.5 B1 | 619 | 0.831 [0.805, 0.855] | 75.3 [71.7, 78.7] | 0.27 [0.23, 0.31] | 0.0 | 0.4103 | 0.3969 [0.3785, 0.4158] | 41.2 | +0.0052 [-0.0073, +0.0173] (n.s.) | +0.045 [+0.005, +0.089] |
-| llama3.1 B1 | 619 | 0.854 [0.830, 0.876] | 79.2 [75.9, 82.2] | 0.22 [0.19, 0.26] | 0.0 | 0.4055 | 0.3917 [0.3718, 0.4121] | 47.7 | – | – |
-| mistral B1 | 619 | 0.856 [0.833, 0.878] | 78.2 [75.0, 81.6] | 0.24 [0.21, 0.28] | 0.0 | 0.4205 | 0.4078 [0.3880, 0.4294] | 38.2 | +0.0161 [+0.0013, +0.0312] | +0.021 [-0.021, +0.061] (n.s.) |
-| ensemble B2 | 619 | 0.844 [0.820, 0.868] | 77.5 [74.2, 80.9] | 0.25 [0.21, 0.28] | 0.0 | 0.4331 | 0.4189 [0.3992, 0.4400] | 38.6 | +0.0273 [+0.0170, +0.0381] | +0.023 [-0.010, +0.055] (n.s.) |
-| llama M1 drop | 619 | 0.919 [0.901, 0.936] | 80.8 [77.7, 83.8] | 0.11 [0.09, 0.14] | 7.9 | 0.3796 | 0.3669 [0.3461, 0.3879] | 41.1 | -0.0248 [-0.0339, -0.0165] | -0.110 [-0.139, -0.084] |
-| ensemble M1 drop | 619 | 0.908 [0.888, 0.926] | 79.5 [76.4, 82.7] | 0.13 [0.11, 0.16] | 7.4 | 0.4053 | 0.3940 [0.3724, 0.4164] | 34.5 | +0.0023 [-0.0111, +0.0157] (n.s.) | -0.090 [-0.126, -0.057] |
+| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | ROUGE-2 | ROUGE-SU4 | ROUGE-SU4 (1.5.5-style) | Words | ΔSU4 vs baseline | Δ SU4 1.5.5-style | ΔUnsupported / answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| qwen2.5 B1 | 619 | 0.831 [0.805, 0.855] | 75.3 [71.7, 78.7] | 0.27 [0.23, 0.31] | 0.0 | 0.4103 | 0.3969 [0.3785, 0.4158] | 0.2214 [0.2122, 0.2312] | 41.2 | +0.0052 [-0.0073, +0.0173] (n.s.) | +0.0118 [+0.0060, +0.0175] | +0.045 [+0.005, +0.089] |
+| llama3.1 B1 | 619 | 0.854 [0.830, 0.876] | 79.2 [75.9, 82.2] | 0.22 [0.19, 0.26] | 0.0 | 0.4055 | 0.3917 [0.3718, 0.4121] | 0.2096 [0.2003, 0.2195] | 47.7 | – | – | – |
+| mistral B1 | 619 | 0.856 [0.833, 0.878] | 78.2 [75.0, 81.6] | 0.24 [0.21, 0.28] | 0.0 | 0.4205 | 0.4078 [0.3880, 0.4294] | 0.2140 [0.2046, 0.2239] | 38.2 | +0.0161 [+0.0013, +0.0312] | +0.0044 [-0.0023, +0.0112] (n.s.) | +0.021 [-0.021, +0.061] (n.s.) |
+| ensemble B2 | 619 | 0.844 [0.820, 0.868] | 77.5 [74.2, 80.9] | 0.25 [0.21, 0.28] | 0.0 | 0.4331 | 0.4189 [0.3992, 0.4400] | 0.2251 [0.2152, 0.2358] | 38.6 | +0.0273 [+0.0170, +0.0381] | +0.0155 [+0.0109, +0.0207] | +0.023 [-0.010, +0.055] (n.s.) |
+| llama M1 drop | 619 | 0.919 [0.901, 0.936] | 80.8 [77.7, 83.8] | 0.11 [0.09, 0.14] | 7.9 | 0.3796 | 0.3669 [0.3461, 0.3879] | 0.1941 [0.1844, 0.2043] | 41.1 | -0.0248 [-0.0339, -0.0165] | -0.0155 [-0.0207, -0.0107] | -0.110 [-0.139, -0.084] |
+| llama M1k drop, keep if empty | 619 | 0.874 [0.852, 0.897] | 81.9 [78.8, 84.8] | 0.19 [0.15, 0.22] | 0.0 | 0.4057 | 0.3917 [0.3720, 0.4118] | 0.2090 [0.1996, 0.2188] | 46.7 | +0.0000 [-0.0011, +0.0011] (n.s.) | -0.0006 [-0.0013, +0.0001] (n.s.) | -0.037 [-0.055, -0.021] |
+| llama M2 rewrite | 619 | 0.908 [0.890, 0.927] | 84.0 [81.3, 86.9] | 0.14 [0.11, 0.16] | 2.7 | 0.3996 | 0.3861 [0.3664, 0.4067] | 0.2042 [0.1947, 0.2143] | 42.6 | -0.0055 [-0.0128, +0.0005] (n.s.) | -0.0054 [-0.0096, -0.0018] | -0.087 [-0.113, -0.065] |
+| llama M2k rewrite, keep if empty | 619 | 0.896 [0.877, 0.915] | 84.7 [81.9, 87.4] | 0.16 [0.13, 0.18] | 0.0 | 0.4085 | 0.3947 [0.3747, 0.4149] | 0.2098 [0.2003, 0.2196] | 45.4 | +0.0031 [-0.0005, +0.0066] (n.s.) | +0.0002 [-0.0016, +0.0017] (n.s.) | -0.066 [-0.090, -0.045] |
+| ensemble M1 drop | 619 | 0.908 [0.888, 0.926] | 79.5 [76.4, 82.7] | 0.13 [0.11, 0.16] | 7.4 | 0.4053 | 0.3940 [0.3724, 0.4164] | 0.2077 [0.1979, 0.2181] | 34.5 | +0.0023 [-0.0111, +0.0157] (n.s.) | -0.0019 [-0.0089, +0.0052] (n.s.) | -0.090 [-0.126, -0.057] |
+| ensemble M1k drop, keep if empty | 619 | 0.870 [0.846, 0.892] | 81.1 [78.0, 84.2] | 0.20 [0.16, 0.23] | 0.0 | 0.4340 | 0.4202 [0.3997, 0.4416] | 0.2243 [0.2145, 0.2347] | 37.2 | +0.0286 [+0.0178, +0.0396] | +0.0147 [+0.0097, +0.0200] | -0.026 [-0.060, +0.006] (n.s.) |
+| ensemble M2 rewrite | 619 | 0.903 [0.883, 0.921] | 83.0 [80.0, 85.9] | 0.15 [0.12, 0.18] | 2.6 | 0.4220 | 0.4091 [0.3888, 0.4307] | 0.2176 [0.2079, 0.2277] | 36.7 | +0.0174 [+0.0059, +0.0285] | +0.0080 [+0.0025, +0.0133] | -0.073 [-0.107, -0.040] |
+| ensemble M2k rewrite, keep if empty | 619 | 0.891 [0.870, 0.910] | 83.8 [80.8, 86.8] | 0.17 [0.14, 0.21] | 0.0 | 0.4314 | 0.4178 [0.3978, 0.4393] | 0.2238 [0.2140, 0.2343] | 38.1 | +0.0261 [+0.0159, +0.0368] | +0.0142 [+0.0093, +0.0196] | -0.052 [-0.086, -0.018] |
 
 Exact answers (unchanged by M1/M2, which edit only the ideal answer):
 
@@ -103,7 +127,7 @@ Exact answers (unchanged by M1/M2, which edit only the ideal answer):
 | mistral B1 | 0.904 [0.849, 0.952] | 0.897 [0.839, 0.947] | 0.430 [0.352, 0.503] | 0.452 [0.377, 0.524] | 0.415 [0.363, 0.468] |
 | ensemble B2 | 0.925 [0.877, 0.966] | 0.914 [0.861, 0.960] | 0.467 [0.388, 0.545] | 0.558 [0.489, 0.626] | 0.437 [0.383, 0.493] |
 
-Logged list-price cost of EVAL-judge calls for these systems' claims: $9.41 (shared claims counted once per system).
+Logged list-price cost of EVAL-judge calls for these systems' claims: $18.79 (shared claims counted once per system).
 
 ### Where M1's ROUGE change comes from (test)
 
@@ -135,14 +159,94 @@ Logged list-price cost of EVAL-judge calls for these systems' claims: $9.41 (sha
 | factoid | 165 | 0.436 [0.358, 0.515] | ≥3/4 | 0.630 | 0.548 [0.452, 0.644] |
 | factoid | 165 | 0.436 [0.358, 0.515] | ≥4/4 | 0.327 | 0.667 [0.537, 0.796] |
 
+### M1/M2 on the ensemble, paired against the ensemble
+
+Baseline for paired differences: `test_b2_ensemble_v3`. Support judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
+
+| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | ROUGE-2 | ROUGE-SU4 | ROUGE-SU4 (1.5.5-style) | Words | ΔSU4 vs baseline | Δ SU4 1.5.5-style | ΔUnsupported / answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ensemble B2 | 619 | 0.844 [0.820, 0.868] | 77.5 [74.2, 80.9] | 0.25 [0.21, 0.28] | 0.0 | 0.4331 | 0.4189 [0.3992, 0.4400] | 0.2251 [0.2152, 0.2358] | 38.6 | – | – | – |
+| ensemble M1 drop | 619 | 0.908 [0.888, 0.926] | 79.5 [76.4, 82.7] | 0.13 [0.11, 0.16] | 7.4 | 0.4053 | 0.3940 [0.3724, 0.4164] | 0.2077 [0.1979, 0.2181] | 34.5 | -0.0249 [-0.0348, -0.0152] | -0.0174 [-0.0241, -0.0115] | -0.113 [-0.141, -0.087] |
+| ensemble M1k drop, keep if empty | 619 | 0.870 [0.846, 0.892] | 81.1 [78.0, 84.2] | 0.20 [0.16, 0.23] | 0.0 | 0.4340 | 0.4202 [0.3997, 0.4416] | 0.2243 [0.2145, 0.2347] | 37.2 | +0.0013 [-0.0021, +0.0052] (n.s.) | -0.0008 [-0.0024, +0.0011] (n.s.) | -0.048 [-0.065, -0.032] |
+| ensemble M2 rewrite | 619 | 0.903 [0.883, 0.921] | 83.0 [80.0, 85.9] | 0.15 [0.12, 0.18] | 2.6 | 0.4220 | 0.4091 [0.3888, 0.4307] | 0.2176 [0.2079, 0.2277] | 36.7 | -0.0099 [-0.0166, -0.0040] | -0.0074 [-0.0125, -0.0034] | -0.095 [-0.121, -0.071] |
+| ensemble M2k rewrite, keep if empty | 619 | 0.891 [0.870, 0.910] | 83.8 [80.8, 86.8] | 0.17 [0.14, 0.21] | 0.0 | 0.4314 | 0.4178 [0.3978, 0.4393] | 0.2238 [0.2140, 0.2343] | 38.1 | -0.0011 [-0.0046, +0.0021] (n.s.) | -0.0012 [-0.0031, +0.0004] (n.s.) | -0.074 [-0.099, -0.052] |
+
+Exact answers (unchanged by M1/M2, which edit only the ideal answer):
+
+| System | Yes/no acc | Yes/no macro-F1 | Factoid strict | Factoid MRR | List F1 |
+|---|---|---|---|---|---|
+| ensemble B2 | 0.925 [0.877, 0.966] | 0.914 [0.861, 0.960] | 0.467 [0.388, 0.545] | 0.558 [0.489, 0.626] | 0.437 [0.383, 0.493] |
+
+Logged list-price cost of EVAL-judge calls for these systems' claims: $7.68 (shared claims counted once per system).
+
+### Robustness 1: multiple comparisons (test, Holm-Bonferroni over all 16 primary tests)
+
+11 of 16 null hypotheses rejected at family-wise α = 0.05. p = two-sided paired-bootstrap p-value (2,000 resamples, so the smallest possible p is 0.0005).
+
+| Comparison | Metric | p | Holm threshold | Rejected |
+|---|---|---|---|---|
+| llama M1 drop vs llama3.1 B1 | ROUGE-SU4 | 0.0005 | 0.0031 | yes |
+| llama M1 drop vs llama3.1 B1 | unsupported / answer | 0.0005 | 0.0033 | yes |
+| llama M1k drop, keep if empty vs llama3.1 B1 | unsupported / answer | 0.0005 | 0.0036 | yes |
+| llama M2 rewrite vs llama3.1 B1 | unsupported / answer | 0.0005 | 0.0038 | yes |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | unsupported / answer | 0.0005 | 0.0042 | yes |
+| ensemble M1 drop vs ensemble B2 | ROUGE-SU4 | 0.0005 | 0.0045 | yes |
+| ensemble M1 drop vs ensemble B2 | unsupported / answer | 0.0005 | 0.0050 | yes |
+| ensemble M1k drop, keep if empty vs ensemble B2 | unsupported / answer | 0.0005 | 0.0056 | yes |
+| ensemble M2 rewrite vs ensemble B2 | unsupported / answer | 0.0005 | 0.0063 | yes |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | unsupported / answer | 0.0005 | 0.0071 | yes |
+| ensemble M2 rewrite vs ensemble B2 | ROUGE-SU4 | 0.0010 | 0.0083 | yes |
+| llama M2 rewrite vs llama3.1 B1 | ROUGE-SU4 | 0.0780 | 0.0100 | no |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | ROUGE-SU4 | 0.0950 | 0.0125 | no |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | ROUGE-SU4 | 0.5310 | 0.0167 | no |
+| ensemble M1k drop, keep if empty vs ensemble B2 | ROUGE-SU4 | 0.5350 | 0.0250 | no |
+| llama M1k drop, keep if empty vs llama3.1 B1 | ROUGE-SU4 | 0.9180 | 0.0500 | no |
+
+### Robustness 2: by question type (test, paired vs baseline)
+
+| Comparison | Type | n | ΔSU4 | ΔUnsupported / answer |
+|---|---|---|---|---|
+| llama M1 drop vs llama3.1 B1 | yesno | 146 | -0.0283 [-0.0474, -0.0120] | -0.103 [-0.158, -0.055] |
+| llama M1 drop vs llama3.1 B1 | factoid | 165 | -0.0265 [-0.0443, -0.0107] | -0.067 [-0.103, -0.030] |
+| llama M1 drop vs llama3.1 B1 | list | 154 | -0.0412 [-0.0661, -0.0212] | -0.149 [-0.214, -0.091] |
+| llama M1 drop vs llama3.1 B1 | summary | 154 | -0.0030 [-0.0099, +0.0025] (n.s.) | -0.123 [-0.195, -0.065] |
+| llama M1k drop, keep if empty vs llama3.1 B1 | yesno | 146 | -0.0002 [-0.0022, +0.0018] (n.s.) | -0.027 [-0.055, -0.007] |
+| llama M1k drop, keep if empty vs llama3.1 B1 | factoid | 165 | +0.0000 [+0.0000, +0.0000] (n.s.) | +0.000 [+0.000, +0.000] (n.s.) |
+| llama M1k drop, keep if empty vs llama3.1 B1 | list | 154 | +0.0001 [-0.0004, +0.0005] (n.s.) | -0.019 [-0.045, +0.006] (n.s.) |
+| llama M1k drop, keep if empty vs llama3.1 B1 | summary | 154 | +0.0004 [-0.0039, +0.0044] (n.s.) | -0.104 [-0.156, -0.052] |
+| llama M2 rewrite vs llama3.1 B1 | yesno | 146 | -0.0115 [-0.0296, +0.0047] (n.s.) | -0.082 [-0.130, -0.041] |
+| llama M2 rewrite vs llama3.1 B1 | factoid | 165 | -0.0065 [-0.0211, +0.0045] (n.s.) | -0.061 [-0.097, -0.030] |
+| llama M2 rewrite vs llama3.1 B1 | list | 154 | -0.0021 [-0.0173, +0.0128] (n.s.) | -0.104 [-0.156, -0.058] |
+| llama M2 rewrite vs llama3.1 B1 | summary | 154 | -0.0023 [-0.0063, +0.0008] (n.s.) | -0.104 [-0.175, -0.045] |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | yesno | 146 | +0.0022 [-0.0080, +0.0116] (n.s.) | -0.062 [-0.110, -0.027] |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | factoid | 165 | +0.0034 [+0.0003, +0.0078] | -0.042 [-0.073, -0.018] |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | list | 154 | +0.0089 [+0.0006, +0.0198] | -0.058 [-0.104, -0.019] |
+| llama M2k rewrite, keep if empty vs llama3.1 B1 | summary | 154 | -0.0023 [-0.0063, +0.0008] (n.s.) | -0.104 [-0.175, -0.045] |
+| ensemble M1 drop vs ensemble B2 | yesno | 146 | -0.0147 [-0.0345, +0.0059] (n.s.) | -0.144 [-0.205, -0.082] |
+| ensemble M1 drop vs ensemble B2 | factoid | 165 | -0.0456 [-0.0701, -0.0235] | -0.073 [-0.115, -0.036] |
+| ensemble M1 drop vs ensemble B2 | list | 154 | -0.0365 [-0.0580, -0.0187] | -0.123 [-0.175, -0.078] |
+| ensemble M1 drop vs ensemble B2 | summary | 154 | -0.0009 [-0.0074, +0.0042] (n.s.) | -0.117 [-0.188, -0.058] |
+| ensemble M1k drop, keep if empty vs ensemble B2 | yesno | 146 | +0.0078 [-0.0045, +0.0236] (n.s.) | -0.062 [-0.103, -0.027] |
+| ensemble M1k drop, keep if empty vs ensemble B2 | factoid | 165 | +0.0000 [+0.0000, +0.0000] (n.s.) | +0.000 [+0.000, +0.000] (n.s.) |
+| ensemble M1k drop, keep if empty vs ensemble B2 | list | 154 | -0.0032 [-0.0076, +0.0000] (n.s.) | -0.039 [-0.071, -0.013] |
+| ensemble M1k drop, keep if empty vs ensemble B2 | summary | 154 | +0.0010 [-0.0035, +0.0049] (n.s.) | -0.097 [-0.143, -0.052] |
+| ensemble M2 rewrite vs ensemble B2 | yesno | 146 | -0.0081 [-0.0207, +0.0042] (n.s.) | -0.137 [-0.199, -0.082] |
+| ensemble M2 rewrite vs ensemble B2 | factoid | 165 | -0.0178 [-0.0353, -0.0035] | -0.067 [-0.103, -0.030] |
+| ensemble M2 rewrite vs ensemble B2 | list | 154 | -0.0109 [-0.0258, +0.0003] (n.s.) | -0.084 [-0.136, -0.039] |
+| ensemble M2 rewrite vs ensemble B2 | summary | 154 | -0.0020 [-0.0060, +0.0010] (n.s.) | -0.097 [-0.162, -0.039] |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | yesno | 146 | +0.0040 [-0.0035, +0.0122] (n.s.) | -0.089 [-0.137, -0.048] |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | factoid | 165 | -0.0060 [-0.0151, +0.0017] (n.s.) | -0.055 [-0.091, -0.024] |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | list | 154 | +0.0000 [-0.0051, +0.0048] (n.s.) | -0.058 [-0.104, -0.019] |
+| ensemble M2k rewrite, keep if empty vs ensemble B2 | summary | 154 | -0.0020 [-0.0060, +0.0010] (n.s.) | -0.097 [-0.162, -0.039] |
+
 ### PubMedQA (pqa_labeled, 500 questions), llama3.1:8b
 
-Baseline for paired differences: `pqa_b1_llama3_v3`. EVAL judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
+Baseline for paired differences: `pqa_b1_llama3_v3`. Support judge: claude-haiku-5-5 (see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.
 
-| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | ROUGE-2 | ROUGE-SU4 | Words | ΔSU4 vs baseline | ΔUnsupported / answer |
-|---|---|---|---|---|---|---|---|---|---|---|
-| llama3.1 B1 | 500 | 0.557 [0.512, 0.600] | 54.0 [49.6, 58.4] | 0.47 [0.42, 0.51] | 0.0 | 0.1152 | 0.1280 [0.1219, 0.1338] | 36.9 | – | – |
-| llama M1 drop | 500 | 0.760 [0.714, 0.805] | 51.4 [46.8, 56.0] | 0.17 [0.14, 0.21] | 31.4 | 0.0817 | 0.0935 [0.0866, 0.1007] | 27.4 | -0.0345 [-0.0402, -0.0291] | -0.296 [-0.336, -0.256] |
+| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | ROUGE-2 | ROUGE-SU4 | ROUGE-SU4 (1.5.5-style) | Words | ΔSU4 vs baseline | Δ SU4 1.5.5-style | ΔUnsupported / answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llama3.1 B1 | 500 | 0.557 [0.512, 0.600] | 54.0 [49.6, 58.4] | 0.47 [0.42, 0.51] | 0.0 | 0.1152 | 0.1280 [0.1219, 0.1338] | 0.1266 [0.1205, 0.1325] | 36.9 | – | – | – |
+| llama M1 drop | 500 | 0.760 [0.714, 0.805] | 51.4 [46.8, 56.0] | 0.17 [0.14, 0.21] | 31.4 | 0.0817 | 0.0935 [0.0866, 0.1007] | 0.0925 [0.0856, 0.0997] | 27.4 | -0.0345 [-0.0402, -0.0291] | -0.0341 [-0.0397, -0.0288] | -0.296 [-0.336, -0.256] |
 
 Exact answers (unchanged by M1/M2, which edit only the ideal answer):
 
@@ -170,10 +274,16 @@ background knowledge 1, other 1, and
   why the final judges are Claude models, which costs money (below) and means the judges are not local or open.
 - **A local filter judge.** The plan was Bespoke-MiniCheck-7B (free, local). Its dev back-test stopped at 170/200 claims
   because another workload on the same machine was using the Ollama server, so it could not be run at a usable speed.
+  The smaller MiniCheck-Flan-T5-Large (run on CPU) finished but agreed poorly with the human labels:
+  κ = 0.087 on the held-out half, 0.161 overall.
+  A cascade (MiniCheck accepts confident claims, Claude Haiku checks the rest) sent only
+  41.6% of claims to Claude, but lowered κ to 0.508
+  (Haiku alone: 0.574), so it was not used.
 - **Numbered snippets in the prompt.** Prompt v1 numbered the snippets; the models then wrote "Evidence snippet [3]"
   into answers. v2/v3 fixed this; neither change moved dev ROUGE significantly (`prompts/CHANGELOG.md`).
-- **The fallback sentence** costs ROUGE on every answer M1 empties (finding 2). Keeping the original answer instead would
-  keep ROUGE but also keep the unsupported claim; we report the trade-off rather than tune it on test.
+- **The fallback sentence** costs ROUGE on every answer M1 empties (finding 1). Keeping the original instead (M1k) keeps
+  ROUGE but also keeps most unsupported claims: llama unsupported per answer changes by only
+  -0.037 [-0.055, -0.021] (M1: -0.110 [-0.139, -0.084]).
 
 ## Setup and reproduction
 
@@ -184,7 +294,8 @@ make data         # splits (IDs only) + PubMedQA from Hugging Face
 make run          # generation with Ollama: qwen2.5:7b, llama3.1:8b, mistral:7b (cached in outputs/)
 make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
-make test         # unit tests
+make open-judge   # optional: train + back-test the distilled open judge (GPU, ~8 GB free memory)
+make test         # unit tests (also run by GitHub Actions)
 ```
 
 - **Data split.** Test = the 619 questions present in BioASQ training 15b but not in 13b (a time split); dev = 200
@@ -194,15 +305,20 @@ make test         # unit tests
 - **Generation.** Greedy (temperature 0, seed 13) for B1/B2/M1/M2. M3 uses 4 samples at temperature 0.7.
 - **Statistics.** 95% percentile-bootstrap CIs over questions (2,000 resamples); paired bootstrap for differences;
   "not significant" whenever the CI includes 0.
-- **ROUGE** is our own implementation (ROUGE-2 and ROUGE-SU4 F1, max over reference answers), not the official BioASQ
-  scorer, so absolute values are not comparable with BioASQ leaderboards.
+- **ROUGE.** Two scorers: our own (ROUGE-2 and ROUGE-SU4 F1, max over reference answers) and a ROUGE-1.5.5-style
+  scorer (`rouge-metric` 1.0.1, average over references, no stemming). The script BioASQ uses for ideal answers is not
+  public (its evaluation code says ideal answers are scored by a separate ROUGE script plus manual assessment), so
+  absolute values are not comparable with BioASQ leaderboards; paired differences between our systems are the result.
 - **Cost.** Claude was called through the local Claude Code CLI on a subscription; the CLI reports a list price per call,
-  logged in `outputs/` and summed in `results/costs.json`: **$59.91** in total for all back-tests,
+  logged in `outputs/` and summed in `results/costs.json`: **$63.02** in total for all back-tests,
   judging and error analysis. Local models cost nothing beyond electricity.
 - **Data is not in this repo.** BioASQ cannot be redistributed: `data/` and anything containing snippets are git-ignored.
 
 ## Scope and limitations
 
+- **M2k is post hoc.** It was defined after the test numbers of M1, M1k and M2 had been seen (logged in
+  `prompts/CHANGELOG.md`). It adds no new model calls and has no tuned setting (it is the M1k rule applied to M2), but its
+  test numbers are not a clean held-out result. A fresh test set (e.g. BioASQ 2027) is needed to confirm it.
 - Cuts made for compute (agreed before the test runs): B3 on a 200-question test subset; M3 with one seed set of 4
   samples (planned: 3 sets); PubMedQA only for the main llama rows.
 - Both judges are Claude models with the same prompt, so they are not independent; a Claude-specific bias would
