@@ -31,21 +31,21 @@ def main_table(name, title):
     if not d:
         return []
     out = [f"### {title}", "",
-           f"Baseline for paired differences: `{d['baseline']}`. EVAL judge: {d['judge']['model']} "
+           f"Baseline for paired differences: `{d['baseline']}`. Support judge: {d['judge'].get('model', d['judge']['kind'])} "
            f"(see judge section). 95% bootstrap CIs over questions; n.s. = CI includes 0.", "",
            "| System | n | Support rate | Fully supported % | Unsupported claims / answer | Fallback % | "
-           "ROUGE-2 | ROUGE-SU4 | Words | ΔSU4 vs baseline | ΔUnsupported / answer |",
-           "|---|---|---|---|---|---|---|---|---|---|---|"]
+           "ROUGE-2 | ROUGE-SU4 | ROUGE-SU4 (1.5.5-style) | Words | ΔSU4 vs baseline | Δ SU4 1.5.5-style | ΔUnsupported / answer |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for run, s in d["systems"].items():
         p = s.get("paired_vs_baseline", {})
         out.append(f"| {label(run)} | {s['n']} | {ci(s['support_rate'])} | {ci(s['fully_sup'], pct=True)} | "
                    f"{ci(s['unsup_per_q'], 2)} | {100 * s['fallback_rate']['mean']:.1f} | {s['rouge2']['mean']:.4f} | "
-                   f"{ci(s['rouge_su4'], 4)} | {s['words']['mean']:.1f} | {diff(p.get('rouge_su4'))} | "
-                   f"{diff(p.get('n_unsup'), 3)} |")
+                   f"{ci(s['rouge_su4'], 4)} | {ci(s.get('r155_su4_f'), 4)} | {s['words']['mean']:.1f} | "
+                   f"{diff(p.get('rouge_su4'))} | {diff(p.get('r155_su4_f'))} | {diff(p.get('n_unsup'), 3)} |")
     out += ["", "Exact answers (unchanged by M1/M2, which edit only the ideal answer):", "",
             "| System | Yes/no acc | Yes/no macro-F1 | Factoid strict | Factoid MRR | List F1 |", "|---|---|---|---|---|---|"]
     for run, s in d["systems"].items():
-        if "_m1_" in run or "_m2_" in run:
+        if run.split("_")[1] in ("m1", "m1k", "m2", "m2k"):
             continue
         out.append(f"| {label(run)} | {ci(s.get('yesno_acc'))} | {ci(s.get('yesno_macro_f1'))} | "
                    f"{ci(s.get('factoid_strict'))} | {ci(s.get('factoid_rr'))} | {ci(s.get('list_f1'))} |")
@@ -113,8 +113,21 @@ def judge_table():
             out.append(f"| {names[n]} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | {r['all']['kappa']:.3f} | "
                        f"{r['all']['accuracy']:.3f} | {r['all']['unsup_recall']:.3f} | 0 | – |")
     pretty = {"claim": "per claim", "batch": "one call per answer"}
+    local = {"minicheck_t5": "MiniCheck-Flan-T5-Large (local, thr {threshold})",
+             "cascade_mc_t5>claim_haiku": "cascade: MiniCheck-T5 accepts if p ≥ {threshold_accept}, else Claude Haiku",
+             "open_deberta_distilled": "**open judge: DeBERTa-v3-large distilled from the EVAL judge (Haiku)** (local, thr {thr})"}
     for n, r in (bt or {}).items():
         if not isinstance(r, dict) or "B" not in r:
+            continue
+        if n in local:
+            cost = r.get("cost", {})
+            kall = r.get("kappa_ci") or r["all"].get("kappa_ci")
+            kall_s = (f"{r['all']['kappa']:.3f} [{kall[0]:.3f}, {kall[1]:.3f}]" if isinstance(kall, list)
+                      else ci(kall) if kall else format(r["all"]["kappa"], ".3f"))
+            sec = cost.get("sec_per_claim")
+            out.append(f"| {local[n].format(**r)} | {r['A']['kappa']:.3f} | {r['B']['kappa']:.3f} | {kall_s} | "
+                       f"{r['all']['accuracy']:.3f} | {r['all']['unsup_recall']:.3f} | "
+                       f"{cost.get('usd_per_claim', 0):.4f} | {format(sec, '.2f') if sec else '–'} |")
             continue
         cost = r.get("cost", {})
         kall = r["all"].get("kappa_ci")
@@ -123,6 +136,47 @@ def judge_table():
                    f"{ci(kall) if kall else format(r['all']['kappa'], '.3f')} | {r['all']['accuracy']:.3f} | "
                    f"{r['all']['unsup_recall']:.3f} | {cost.get('usd_per_claim', 0):.4f} | "
                    f"{cost.get('sec_per_claim', float('nan')):.2f} |")
+    return out + [""]
+
+
+def robustness_table():
+    d = _load("robustness_test")
+    if not d:
+        return []
+    out = ["### Robustness 1: multiple comparisons (test, Holm-Bonferroni over all 16 primary tests)", "",
+           f"{d['holm_summary']['rejected']} of {d['holm_summary']['tests']} null hypotheses rejected at family-wise α = 0.05. "
+           "p = two-sided paired-bootstrap p-value (2,000 resamples, so the smallest possible p is 0.0005).", "",
+           "| Comparison | Metric | p | Holm threshold | Rejected |", "|---|---|---|---|---|"]
+    for k, v in d["holm"].items():
+        comp, met = k.rsplit(": ", 1)
+        a, b = comp.split(" vs ")
+        out.append(f"| {label(a)} vs {label(b)} | {'ROUGE-SU4' if met == 'rouge_su4' else 'unsupported / answer'} | "
+                   f"{v['p']:.4f} | {v['holm_threshold']:.4f} | {'yes' if v['reject_h0'] else 'no'} |")
+    out += ["", "### Robustness 2: by question type (test, paired vs baseline)", "",
+            "| Comparison | Type | n | ΔSU4 | ΔUnsupported / answer |", "|---|---|---|---|---|"]
+    for k, v in d["by_type"].items():
+        a, b = k.split(" vs ")
+        for t, x in v.items():
+            out.append(f"| {label(a)} vs {label(b)} | {t} | {x['n']} | {diff(x['rouge_su4'])} | {diff(x['n_unsup'], 3)} |")
+    return out + [""]
+
+
+def open_judge_table():
+    ev, op = _load("main_test"), _load("main_test_open")
+    if not (ev and op):
+        return []
+    out = ["### Robustness 3: the same test systems scored by the open judge", "",
+           "Open judge = DeBERTa-v3-large distilled from the EVAL judge (see judge table); the FILTER judge used inside M1/M2 "
+           "is a different model (Sonnet).", "",
+           "| System | Support rate (EVAL judge) | Support rate (open judge) | ΔUnsupported / answer (EVAL) | "
+           "ΔUnsupported / answer (open) |", "|---|---|---|---|---|"]
+    for run, s in ev["systems"].items():
+        o = op["systems"].get(run)
+        if not o:
+            continue
+        out.append(f"| {label(run)} | {ci(s['support_rate'])} | {ci(o['support_rate'])} | "
+                   f"{diff(s.get('paired_vs_baseline', {}).get('n_unsup'), 3)} | "
+                   f"{diff(o.get('paired_vs_baseline', {}).get('n_unsup'), 3)} |")
     return out + [""]
 
 
@@ -135,6 +189,8 @@ def main():
     lines += main_table("main_pqa", "PubMedQA (pqa_labeled, 500 questions), llama3.1:8b")
     lines += m3_table()
     lines += judge_table()
+    lines += robustness_table()
+    lines += open_judge_table()
     lines += main_table("main_dev", "Dev (200 questions; used for choices, shown for transparency)")
     (ROOT / "results" / "tables.md").write_text("\n".join(lines))
     print("\n".join(lines))

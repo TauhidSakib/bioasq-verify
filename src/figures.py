@@ -32,39 +32,58 @@ def _save(fig, name):
     print("wrote", OUT / f"{name}.png")
 
 
+LABELS = {"b1_qwen2_v3": "qwen2.5 B1", "b1_qwen_v3": "qwen2.5 B1", "b1_llama3_v3": "llama3.1 B1",
+          "b1_llama_v3": "llama3.1 B1", "b1_mistral_v3": "mistral B1", "b2_ensemble_v3": "ensemble B2"}
+METHODS = {"m1": "M1 drop", "m1k": "M1k drop, keep if empty", "m2": "M2 rewrite", "m2k": "M2k rewrite, keep if empty"}
+
+
 def label(run: str) -> str:
     r = run.split("_", 1)[1]
-    for a, b in [("b1_qwen2_v3", "qwen2.5 B1"), ("b1_qwen_v3", "qwen2.5 B1"), ("b1_llama3_v3", "llama3.1 B1"),
-                 ("b1_llama_v3", "llama3.1 B1"), ("b1_mistral_v3", "mistral B1"), ("b2_ensemble_v3", "ensemble B2"),
-                 ("m1_llama3", "llama M1 drop"), ("m2_llama3", "llama M2 rewrite"),
-                 ("m1_ensemble", "ensemble M1 drop"), ("m2_ensemble", "ensemble M2 rewrite")]:
-        if r == a:
-            return b
+    if r in LABELS:
+        return LABELS[r]
+    m, _, base = r.partition("_")
+    if m in METHODS:
+        return f"{'llama' if base == 'llama3' else base} {METHODS[m]}"
     return r
 
 
+def method_of(run: str) -> str:
+    m = run.split("_")[1]
+    return m if m in METHODS else "base"
+
+
 def fig_support_vs_rouge(split="test"):
+    """Two panels (llama3.1 B1 family, ensemble B2 family): support rate vs ROUGE-SU4 for each method.
+    Colour = method family (drop / rewrite), filled vs hollow marker = fallback vs keep-if-empty."""
     d = _load(f"main_{split}")
     if not d:
         return
-    fig, ax = plt.subplots(figsize=(5.2, 3.6))
-    style = {"b": (BLUE, "o", "baseline"), "m1": (ORANGE, "s", "M1 drop"), "m2": (AQUA, "^", "M2 rewrite")}
-    seen = set()
-    for run, s in d["systems"].items():
-        kind = "m1" if "_m1_" in run else "m2" if "_m2_" in run else "b"
-        c, mk, lab = style[kind]
-        x, y = s["support_rate"], s["rouge_su4"]
-        ax.errorbar(x["mean"], y["mean"], xerr=[[x["mean"] - x["lo"]], [x["hi"] - x["mean"]]],
-                    yerr=[[y["mean"] - y["lo"]], [y["hi"] - y["mean"]]], fmt=mk, color=c, ms=7, elinewidth=1,
-                    capsize=0, mec="white", mew=1, label=None if lab in seen else lab)
-        seen.add(lab)
-        ax.annotate(label(run), (x["mean"], y["mean"]), xytext=(5, 4), textcoords="offset points",
-                    fontsize=7, color=INK)
-    ax.set_xlabel("Claim support rate (EVAL judge), 95% CI")
-    ax.set_ylabel("ROUGE-SU4 (ours), 95% CI")
-    ax.legend(frameon=False, fontsize=8, loc="lower left")
-    ax.set_title(f"Support vs ROUGE, BioASQ {split} (n={next(iter(d['systems'].values()))['n']})",
-                 fontsize=9, color=INK, loc="left")
+    style = {"base": (BLUE, "o", True), "m1": (ORANGE, "s", True), "m1k": (ORANGE, "s", False),
+             "m2": (AQUA, "^", True), "m2k": (AQUA, "^", False)}
+    short = {"base": "baseline", "m1": "M1", "m1k": "M1k", "m2": "M2", "m2k": "M2k"}
+    fams = [("llama3.1:8b", lambda r: "llama" in r and "_b1_" in r or r.endswith("_llama3")),
+            ("3-model ensemble", lambda r: "ensemble" in r)]
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.6), sharey=True)
+    for ax, (title, sel) in zip(axes, fams):
+        for run, s in d["systems"].items():
+            if not sel(run):
+                continue
+            m = method_of(run)
+            c, mk, filled = style[m]
+            x, y = s["support_rate"], s["rouge_su4"]
+            ax.errorbar(x["mean"], y["mean"], xerr=[[x["mean"] - x["lo"]], [x["hi"] - x["mean"]]],
+                        yerr=[[y["mean"] - y["lo"]], [y["hi"] - y["mean"]]], fmt=mk, color=c, ms=8,
+                        elinewidth=1, capsize=0, mec=c if not filled else "white", mew=1.5,
+                        mfc=c if filled else "white", label=f"{short[m]}: {METHODS.get(m, 'no check').split(' ', 1)[-1] if m != 'base' else 'no check'}")
+            off, ha = ((-7, -12), "right") if m == "base" else ((6, 4), "left")
+            ax.annotate(short[m], (x["mean"], y["mean"]), xytext=off, textcoords="offset points",
+                        fontsize=8, color=INK, ha=ha)
+        ax.set_title(title, fontsize=9, color=INK, loc="left")
+        ax.set_xlabel("Claim support rate (EVAL judge), 95% CI")
+    axes[0].set_ylabel("ROUGE-SU4 (ours), 95% CI")
+    axes[1].legend(frameon=False, fontsize=7, loc="lower right")
+    n = next(iter(d["systems"].values()))["n"]
+    fig.suptitle(f"Support vs ROUGE, BioASQ {split} (n={n} questions)", fontsize=9, color=INK, x=0.01, ha="left")
     _save(fig, f"fig1_support_vs_rouge_{split}")
 
 
