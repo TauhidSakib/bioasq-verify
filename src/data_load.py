@@ -64,7 +64,13 @@ def make_bioasq_splits(cfg: dict) -> dict[str, list[str]]:
     for t in TYPES:
         pool = sorted(q["id"] for q in new if q["id"] in old_ids and q["type"] == t)
         dev += sorted(rng.sample(pool, cfg["splits"]["dev_per_type"]))
-    return {"dev": dev, "test": test}
+    # jtrain: training questions for the distilled open judge (older pool, disjoint from dev and test)
+    rng2 = random.Random(cfg["seed"] + 1)
+    jtrain = []
+    for t in TYPES:
+        pool = sorted(q["id"] for q in new if q["id"] in old_ids and q["type"] == t and q["id"] not in set(dev))
+        jtrain += sorted(rng2.sample(pool, cfg["splits"]["jtrain_per_type"]))
+    return {"dev": dev, "test": test, "jtrain": jtrain}
 
 
 def load_pubmedqa(cfg: dict) -> list[dict]:

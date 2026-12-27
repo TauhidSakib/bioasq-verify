@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: all setup data run eval report test clean-results
+.PHONY: all setup data run eval open-judge report test clean-results
 
 all: data run eval report
 
@@ -16,8 +16,11 @@ run:             ## generate answers (cached in outputs/; resumes if interrupted
 eval:            ## score cached outputs -> results/
 	PY=$(PY) sh scripts/eval_all.sh && PY=$(PY) sh scripts/final_eval.sh
 
+open-judge:      ## optional: train the distilled open judge (needs ~8 GB free GPU memory), then back-test it
+	PY=$(PY) sh scripts/open_judge_data.sh && $(PY) -m src.open_judge train && $(PY) -m src.open_judge backtest
+
 report:          ## tables + figures from results/
-	$(PY) -m src.costs && $(PY) -m src.report_table && $(PY) -m src.figures && $(PY) scripts/build_docs.py
+	$(PY) -m src.robustness > /dev/null && $(PY) -m src.costs && $(PY) -m src.report_table && $(PY) -m src.figures && $(PY) scripts/build_docs.py
 
 test:
 	$(PY) -m pytest -q tests

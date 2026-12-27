@@ -4,6 +4,7 @@ items: dicts with claim_id, claim, snippets. Every backend caches to outputs/<ca
 Specs (dicts, see config.yaml `judges`):
   {"kind": "minicheck", "cache": ...}                       local Bespoke-MiniCheck-7B via Ollama
   {"kind": "claude", "model": ..., "cache": ...}           Claude via local CLI, verdict_v1, per claim
+  {"kind": "open", "thr": ..., "cache": ...}               distilled open judge (src/open_judge.py), local
   {"kind": "quote_nli", "model": ..., "variant": ..., "thr": ..., "cache": ...}   first judge (kept for history)
 """
 from __future__ import annotations
@@ -24,6 +25,14 @@ def run_judge(spec: dict, items: list[dict], log_every: int = 200) -> dict[str, 
         out = judge_verdicts(items, spec["cache"], model=spec["model"], workers=spec.get("workers", 4),
                              log_every=log_every)
         return {k: v["verdict"] == "supported" for k, v in out.items()}
+    if kind == "open":
+        from .open_judge import judge
+        thr = spec.get("thr")
+        if thr is None:
+            import json
+            from .data_load import ROOT
+            thr = json.loads((ROOT / "results" / "judge_backtest.json").read_text())["open_deberta_distilled"]["thr"]
+        return {k: p >= thr for k, p in judge(items, spec["cache"], log_every=log_every).items()}
     if kind == "quote_nli":
         from .verify import decide, judge_claims
         js = judge_claims(items, load_config(), spec["cache"], spec["model"], log_every=log_every)

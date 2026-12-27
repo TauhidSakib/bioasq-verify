@@ -10,6 +10,7 @@ data:
 splits:
   dev_per_type: 50        # 4 types x 50 = 200 dev questions, sampled from the older pool
   pubmedqa_test_n: 500
+  jtrain_per_type: 150    # 600 older questions, disjoint from dev/test: training data for the distilled open judge
   b3_per_type: 50         # context-length sweep on 200 test questions (compute limit, stated in README)
 
 models:
@@ -30,3 +31,4 @@ judges:
   eval:     {kind: claude, model: claude-haiku-5-5, cache: judge_claude_eval}   # measures support only
   filter:   {kind: claude, model: claude-sonnet-5-5, cache: judge_claude_filter}  # used inside M1/M2 only
   filter_local: {kind: minicheck, cache: judge_minicheck_filter}             # planned; Ollama was contended
+  open:     {kind: open, cache: judge_open_eval}   # distilled open judge, threshold from human half A; robustness check of EVAL

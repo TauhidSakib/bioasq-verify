@@ -15,5 +15,12 @@ $PY -m src.main_eval --split test_b3 --out b3_test --baseline test_b3_llama3_k5 
 $PY -m src.main_eval --split pubmedqa_test --out main_pqa --baseline pqa_b1_llama3_v3 pqa_b1_llama3_v3 pqa_m1_llama3
 $PY -m src.m3_eval
 $PY -m src.fallback_analysis test && $PY -m src.fallback_analysis dev
+$PY -m src.robustness > /dev/null
+# Robustness 3: re-score the test systems with the distilled open judge (only if it was trained: make open-judge)
+if [ -d models/open_judge ]; then
+  $PY -m src.main_eval --split test --out main_test_open --judge open --baseline test_b1_llama3_v3 test_b1_llama3_v3 \
+      test_b2_ensemble_v3 test_m1_llama3 test_m1k_llama3 test_m2_llama3 test_m2k_llama3 \
+      test_m1_ensemble test_m1k_ensemble test_m2_ensemble test_m2k_ensemble
+fi
 $PY -m src.costs && $PY -m src.report_table > /dev/null && $PY -m src.figures && $PY scripts/build_docs.py
 echo FINAL_EVAL_DONE
