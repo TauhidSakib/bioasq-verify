@@ -11,8 +11,21 @@ sees (B3) and with a three-model ensemble (B2).
 
 All numbers below are printed by code from `results/` (`make report`); nothing is typed by hand.
 
-**Paper-style draft (PDF, 5 pages): [paper/bioasq-verify-draft.pdf](paper/bioasq-verify-draft.pdf)**
+**Paper-style draft (PDF, 7 pages): [paper/bioasq-verify-draft.pdf](paper/bioasq-verify-draft.pdf)**
 (not peer reviewed; LaTeX source in `paper/`, every number filled in from `results/` by `make paper`).
+
+**Use it:**
+- **Results explorer** (in the browser, nothing to install): **https://tauhidsakib.github.io/bioasq-verify/**. Pick a
+  dataset, question type and measure; the effect plot and tables update. The values come from `results/` with the
+  paper's bootstrap (`scripts/build_site.py`), and no BioASQ text is published.
+- **Live check** (on your machine): `make setup && make app`, then open http://127.0.0.1:8790/#/check. Paste a question
+  and evidence snippets (and, if you like, an answer to check). A local model writes an answer, Claude judges each
+  sentence, and the page shows the M1 and M2k versions side by side. Needs Ollama (`ollama pull llama3.1:8b`) and a
+  signed-in Claude Code CLI. The server listens on 127.0.0.1 only.
+
+| Results explorer | Live check |
+|---|---|
+| ![Results explorer](figures/ui_explorer.png) | ![Live check](figures/ui_check.png) |
 
 ![Pipeline](figures/fig0_pipeline.png)
 
@@ -166,6 +179,7 @@ make eval         # M1/M2, support judging, scoring  (scripts/eval_all.sh)
 make report       # results/tables.md, figures/, README.md, REPORT.md
 make open-judge   # optional: train + back-test the distilled open judge (did not work well; see above)
 make paper        # paper/bioasq-verify-draft.pdf (needs pdflatex, e.g. TinyTeX)
+make app          # results explorer + live check at http://127.0.0.1:8790 (Ollama + Claude Code CLI)
 make test         # unit tests (also run by GitHub Actions)
 ```
 
