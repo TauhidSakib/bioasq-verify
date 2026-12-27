@@ -36,7 +36,9 @@ def main():
         if os.path.exists(p):
             uniq |= {l.strip() for l in open(p) if l.strip()}
     total = sum(json.loads(l).get("cost_usd") or 0 for l in uniq)
-    out = {"per_cache": res, "total_usd_list_price": round(total, 2)}
+    refused = {json.loads(l).get("claim_id") for l in uniq if '"verdict": "refused"' in l}
+    out = {"per_cache": res, "total_usd_list_price": round(total, 2),
+           "refused_claims": len(refused), "judged_claims_unique": len({json.loads(l).get("claim_id") for l in uniq})}
     (ROOT / "results" / "costs.json").write_text(json.dumps(out, indent=2))
     for k, v in res.items():
         print(f"{k:24s} {v['calls']:5d} calls  ${v['usd_list_price']:.2f}  {v['role']}")

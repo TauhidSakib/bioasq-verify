@@ -45,6 +45,15 @@ def call(prompt: str, model: str = MODEL, effort: str = "low", retries: int = 4)
         p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=600)
         try:
             j = json.loads(p.stdout)
+            if j.get("stop_reason") == "refusal":
+                # The model's safety layer declined (seen on a few biomedical claims). Not retried: the record is
+                # kept with verdict "refused", which every judge interface counts as not supported, and counted.
+                u = j.get("usage", {})
+                return {"text": '{"verdict": "refused"}', "latency_s": round(time.time() - t, 2),
+                        "cost_usd": j.get("total_cost_usd"), "input_tokens": u.get("input_tokens"),
+                        "cache_read_tokens": u.get("cache_read_input_tokens"),
+                        "cache_write_tokens": u.get("cache_creation_input_tokens"),
+                        "output_tokens": u.get("output_tokens"), "stop_reason": "refusal"}
             if j.get("is_error"):
                 raise ValueError(j.get("result", "error"))
             u = j.get("usage", {})
