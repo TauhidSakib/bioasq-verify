@@ -268,5 +268,85 @@
       "usd_per_claim": 0.0098729335,
       "sec_per_claim": 4.4868
     }
+  },
+  "minicheck_t5": {
+    "A": {
+      "n": 98,
+      "accuracy": 0.7959183673469388,
+      "kappa": 0.2426584234930451,
+      "unsup_precision": 0.22727272727272727,
+      "unsup_recall": 0.625,
+      "unsup_f1": 0.3333333333333333,
+      "judge_support_rate": 0.7755102040816326,
+      "human_support_rate": 0.9183673469387755
+    },
+    "B": {
+      "n": 99,
+      "accuracy": 0.7373737373737373,
+      "kappa": 0.08723404255319116,
+      "unsup_precision": 0.19047619047619047,
+      "unsup_recall": 0.3076923076923077,
+      "unsup_f1": 0.23529411764705882,
+      "judge_support_rate": 0.7878787878787878,
+      "human_support_rate": 0.8686868686868687
+    },
+    "all": {
+      "n": 197,
+      "accuracy": 0.766497461928934,
+      "kappa": 0.16108128124421356,
+      "unsup_precision": 0.20930232558139536,
+      "unsup_recall": 0.42857142857142855,
+      "unsup_f1": 0.28125000000000006,
+      "judge_support_rate": 0.7817258883248731,
+      "human_support_rate": 0.8934010152284264,
+      "kappa_ci": {
+        "mean": 0.16108128124421356,
+        "lo": 0.013443951332432178,
+        "hi": 0.32100057246571984,
+        "n": 197
+      }
+    },
+    "threshold": 0.85,
+    "cost": {
+      "usd_per_claim": 0.0,
+      "sec_per_claim": 3.6371499454975127
+    }
+  },
+  "cascade_mc_t5>claim_haiku": {
+    "A": {
+      "n": 98,
+      "accuracy": 0.9489795918367347,
+      "kappa": 0.7093712930011866,
+      "unsup_precision": 0.6363636363636364,
+      "unsup_recall": 0.875,
+      "unsup_f1": 0.7368421052631579,
+      "judge_support_rate": 0.8877551020408163,
+      "human_support_rate": 0.9183673469387755
+    },
+    "B": {
+      "n": 99,
+      "accuracy": 0.8484848484848485,
+      "kappa": 0.35686444348202695,
+      "unsup_precision": 0.42857142857142855,
+      "unsup_recall": 0.46153846153846156,
+      "unsup_f1": 0.4444444444444445,
+      "judge_support_rate": 0.8585858585858586,
+      "human_support_rate": 0.8686868686868687
+    },
+    "all": {
+      "n": 197,
+      "accuracy": 0.8984771573604061,
+      "kappa": 0.508237643534698,
+      "unsup_precision": 0.52,
+      "unsup_recall": 0.6190476190476191,
+      "unsup_f1": 0.5652173913043478,
+      "judge_support_rate": 0.8730964467005076,
+      "human_support_rate": 0.8934010152284264
+    },
+    "threshold_accept": 0.95,
+    "cost": {
+      "escalated_share": 0.41624365482233505,
+      "usd_per_claim": 0.00033299492385786806
+    }
   }
 }
