@@ -65,21 +65,21 @@
     },
     "judge_claude_eval": {
       "role": "EVAL judge, merged cache (all splits)",
-      "calls": 5310,
-      "usd_list_price": 6.5383,
-      "input_tokens": 10620,
+      "calls": 5432,
+      "usd_list_price": 6.7035,
+      "input_tokens": 10864,
       "cache_read_tokens": 0,
-      "cache_write_tokens": 18542948,
-      "output_tokens": 1950247
+      "cache_write_tokens": 19032039,
+      "output_tokens": 1997588
     },
     "judge_claude_filter": {
       "role": "FILTER judge inside M1/M2 (Sonnet 5.5)",
-      "calls": 2634,
-      "usd_list_price": 41.7628,
-      "input_tokens": 5268,
+      "calls": 2802,
+      "usd_list_price": 44.7059,
+      "input_tokens": 5604,
       "cache_read_tokens": 0,
-      "cache_write_tokens": 9627040,
-      "output_tokens": 260891
+      "cache_write_tokens": 10303268,
+      "output_tokens": 280023
     },
     "judge_claude_test": {
       "role": "EVAL judge, test B1/B2",
@@ -100,5 +100,5 @@
       "output_tokens": 0
     }
   },
-  "total_usd_list_price": 59.91
+  "total_usd_list_price": 63.02
 }
