@@ -1,6 +1,7 @@
 #!/bin/sh
 # Training data for the distilled open judge: answers to 600 'jtrain' questions (disjoint from dev and test)
-# from llama3.1:8b, prompt v3, greedy (a qwen2.5:7b pass was planned but skipped for time on a shared GPU). Claims are then labelled by the FILTER judge (Claude Sonnet).
+# from llama3.1:8b, prompt v3, greedy (a qwen2.5:7b pass was planned but skipped for time on a shared GPU).
+# Claims are then labelled by the EVAL judge (Claude Haiku).
 set -e
 PY=${PY:-.venv/bin/python}
 cd "$(dirname "$0")/.."
