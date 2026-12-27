@@ -46,6 +46,10 @@ for split in ${SPLITS:-dev test}; do
   log "STAGE $split m2"
   retry $PY -m src.pipeline --split $split --base $L --method m2 --out ${split}_m2_llama3
   retry $PY -m src.pipeline --split $split --base $E --method m2 --out ${split}_m2_ensemble
+  for m in m1k m2k; do  # no new model calls: reuse the filter verdicts and M2 rewrites
+    $PY -m src.pipeline --split $split --base $L --method $m --out ${split}_${m}_llama3
+    $PY -m src.pipeline --split $split --base $E --method $m --out ${split}_${m}_ensemble
+  done
   evalsplit $split "${split}_m1_llama3 ${split}_m2_llama3 ${split}_m1_ensemble ${split}_m2_ensemble"
 done
 log "EVAL_ALL_DONE"

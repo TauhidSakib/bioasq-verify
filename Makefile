@@ -14,7 +14,7 @@ run:             ## generate answers (cached in outputs/; resumes if interrupted
 	PY=$(PY) sh scripts/run_all.sh
 
 eval:            ## score cached outputs -> results/
-	PY=$(PY) sh scripts/eval_all.sh
+	PY=$(PY) sh scripts/eval_all.sh && PY=$(PY) sh scripts/final_eval.sh
 
 report:          ## tables + figures from results/
 	$(PY) -m src.costs && $(PY) -m src.report_table && $(PY) -m src.figures && $(PY) scripts/build_docs.py
