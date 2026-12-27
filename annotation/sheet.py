@@ -3,6 +3,11 @@
   export:  .venv/bin/python annotation/sheet.py export ~/Downloads/BioASQ_Claim_Labels.xlsx
   import:  .venv/bin/python annotation/sheet.py import ~/Downloads/BioASQ_Claim_Labels.xlsx
 Import writes the labels into annotation/claims_to_label.csv (matched by claim_id).
+
+Round 2 (independent second labelling, for inter-annotator agreement):
+  export2: .venv/bin/python annotation/sheet.py export2 ~/Downloads/BioASQ_Claim_Labels_ROUND2.xlsx
+  import2: .venv/bin/python annotation/sheet.py import2 ~/Downloads/BioASQ_Claim_Labels_ROUND2.xlsx
+Export2 hides the round-1 labels and shuffles the order; import2 writes annotation/labels_round2.csv.
 """
 import csv
 import sys
@@ -71,6 +76,56 @@ def export(path: str) -> None:
     print(f"wrote {len(rows)} rows to {path}")
 
 
+ROUND2_NOTE = [
+    "",
+    "ROUND 2 (second, independent labelling)",
+    "Please label ALONE (or as a group that did NOT do round 1), and do not look at the round-1 file or talk",
+    "to the round-1 labellers about these claims until you are done. The point is to measure how often two",
+    "independent labellers agree, so disagreements are useful: do not try to guess the 'right' answer.",
+    "Save as BioASQ_Claim_Labels_ROUND2.xlsx in Downloads and tell Claude 'round 2 done'.",
+]
+
+
+def export2(path: str) -> None:
+    import random
+    global GUIDE
+    rows = list(csv.DictReader(open(CSV)))
+    random.Random(2027).shuffle(rows)
+    for k, r in enumerate(rows, 1):
+        r["item"], r["label"], r["note"] = str(k), "", ""
+    tmp = CSV.with_name("_round2_tmp.csv")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+    GUIDE = GUIDE[:-1] + ROUND2_NOTE
+    globals()["CSV"], orig = tmp, CSV
+    try:
+        export(path)
+    finally:
+        globals()["CSV"] = orig
+        tmp.unlink()
+
+
+def import2(path: str) -> None:
+    ws = load_workbook(path, read_only=True)["Labels"]
+    out, bad = [], []
+    for r in ws.iter_rows(min_row=2, values_only=True):
+        if not (r and r[6]):
+            continue
+        lab = (str(r[4]).strip().lower().replace(" ", "_").replace("-", "_") if r[4] else "")
+        lab = {"s": "supported", "n": "not_supported", "u": "unclear", "notsupported": "not_supported"}.get(lab, lab)
+        if lab and lab not in LABELS:
+            bad.append((r[0], lab))
+        out.append({"claim_id": r[6], "label": lab if lab in LABELS else ""})
+    dst = CSV.with_name("labels_round2.csv")
+    with open(dst, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["claim_id", "label"])
+        w.writeheader()
+        w.writerows(out)
+    print(f"round 2: {sum(bool(o['label']) for o in out)}/{len(out)} labelled -> {dst}; unreadable: {bad}")
+
+
 def import_(path: str) -> None:
     ws = load_workbook(path, read_only=True)["Labels"]
     got = {}
@@ -94,4 +149,4 @@ def import_(path: str) -> None:
 
 
 if __name__ == "__main__":
-    {"export": export, "import": import_}[sys.argv[1]](sys.argv[2])
+    {"export": export, "import": import_, "export2": export2, "import2": import2}[sys.argv[1]](sys.argv[2])
