@@ -139,8 +139,154 @@ def fig_m3():
     _save(fig, "fig3_abstention")
 
 
+def _forest(ax, rows, title, xlabel):
+    """rows: (label, ci_dict, colour). Dots with 95% CI bars; zero line; filled if significant."""
+    ys = list(range(len(rows)))[::-1]
+    for y, (lab, d, c) in zip(ys, rows):
+        sig = d["lo"] > 0 or d["hi"] < 0
+        ax.plot([d["lo"], d["hi"]], [y, y], color=c, lw=2, solid_capstyle="round")
+        ax.plot(d["mean"], y, "o", ms=7, color=c, mfc=c if sig else "white", mec=c, mew=1.5)
+    ax.axvline(0, color=INK2, lw=1, ls="--")
+    ax.set_yticks(ys, [r[0] for r in rows], fontsize=8)
+    ax.grid(axis="y", visible=False)
+    ax.set_title(title, fontsize=9, color=INK, loc="left")
+    ax.set_xlabel(xlabel)
+    from matplotlib.ticker import MaxNLocator
+    ax.xaxis.set_major_locator(MaxNLocator(4))
+
+
+NAME = {"m1": "M1", "m1k": "M1k", "m2": "M2", "m2k": "M2k"}
+
+
+def fig_effects():
+    """Paired effect of each method vs its baseline on test: unsupported claims and ROUGE-SU4."""
+    a, b = _load("main_test"), _load("main_test_vs_ens")
+    if not (a and b):
+        return
+    col = {"m1": ORANGE, "m1k": ORANGE, "m2": AQUA, "m2k": AQUA}
+    rows = []
+    for d, fam in [(a, "llama3"), (b, "ensemble")]:
+        for m in ["m1", "m1k", "m2", "m2k"]:
+            run = f"test_{m}_{fam}"
+            if run in d["systems"]:
+                rows.append((f"{'llama' if fam == 'llama3' else 'ensemble'} {NAME[m]}",
+                             d["systems"][run]["paired_vs_baseline"], col[m]))
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 3.4), sharey=True)
+    _forest(axes[0], [(l, p["n_unsup"], c) for l, p, c in rows], "Unsupported claims per answer", "paired difference vs baseline")
+    _forest(axes[1], [(l, p["rouge_su4"], c) for l, p, c in rows], "ROUGE-SU4 (ours)", "paired difference vs baseline")
+    fig.suptitle("Effect of each method on test (619 questions); filled = 95% CI excludes 0; "
+                 "orange = drop, green = rewrite", fontsize=9, color=INK, x=0.01, ha="left")
+    _save(fig, "fig4_paired_effects")
+
+
+def fig_confirm():
+    """M2k: post-hoc test result and the two pre-registered confirmations."""
+    sets = [("main_test", "test_m2k_llama3", "BioASQ test (post hoc)"),
+            ("confirm_jtrain", "jtrain_m2k_llama3", "BioASQ jtrain (pre-registered)"),
+            ("confirm_pqa", "pqa_m2k_llama3", "PubMedQA (pre-registered)")]
+    rows = []
+    for name, run, lab in sets:
+        d = _load(name)
+        if d and run in d["systems"]:
+            rows.append((lab, d["systems"][run]["paired_vs_baseline"]))
+    if not rows:
+        return
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 2.4), sharey=True)
+    _forest(axes[0], [(l, p["n_unsup"], AQUA) for l, p in rows], "P1: unsupported claims / answer", "M2k − baseline")
+    _forest(axes[1], [(l, p["rouge_su4"], AQUA) for l, p in rows], "P2: ROUGE-SU4 (ours)", "M2k − baseline")
+    _forest(axes[2], [(l, p["r155_su4_f"], AQUA) for l, p in rows], "P2: ROUGE-SU4 (1.5.5-style)", "M2k − baseline")
+    fig.suptitle("M2k (llama3.1:8b): P1 predicts a CI below 0, P2 predicts a CI that reaches 0",
+                 fontsize=9, color=INK, x=0.01, ha="left", y=1.06)
+    _save(fig, "fig5_preregistered")
+
+
+def fig_judges():
+    """Agreement (Cohen's kappa, 95% bootstrap CI over the 200 labelled claims) of every judge with the humans."""
+    bt = _load("judge_backtest")
+    if not bt:
+        return
+    pretty = {"claim_opus": "Claude Opus, per claim", "claim_sonnet": "Claude Sonnet, per claim (FILTER)",
+              "claim_haiku": "Claude Haiku, per claim (EVAL)", "batch_sonnet": "Claude Sonnet, per answer",
+              "batch_opus": "Claude Opus, per answer", "batch_haiku": "Claude Haiku, per answer",
+              "open_deberta_distilled": "DeBERTa distilled from Haiku (open)",
+              "minicheck_t5": "MiniCheck-Flan-T5-Large (open)"}
+    rows = []
+    for k, lab in pretty.items():
+        r = bt.get(k)
+        if not r:
+            continue
+        ci_ = r["all"].get("kappa_ci") or r.get("kappa_ci")
+        if isinstance(ci_, list):
+            ci_ = {"mean": r["all"]["kappa"], "lo": ci_[0], "hi": ci_[1]}
+        if ci_:
+            rows.append((lab, ci_, BLUE if k.startswith(("claim", "batch")) else ORANGE))
+    rows.sort(key=lambda r: r[1]["mean"])
+    rows = rows[::-1]
+    fig, ax = plt.subplots(figsize=(5.6, 3.2))
+    _forest(ax, rows, "Judge agreement with 200 hand-labelled claims", "Cohen's κ (95% CI); blue = Claude, orange = open")
+    ax.axvline(0, color=INK2, lw=1, ls="--")
+    _save(fig, "fig6_judges")
+
+
+def fig_by_type():
+    d = _load("robustness_test")
+    if not d:
+        return
+    types = ["yesno", "factoid", "list", "summary"]
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 3.4), sharey=True)
+    rows_u, rows_r = [], []
+    for m, c in [("m1", ORANGE), ("m2k", AQUA)]:
+        k = f"test_{m}_llama3 vs test_b1_llama3_v3"
+        for t in types:
+            x = d["by_type"][k][t]
+            rows_u.append((f"{NAME[m]} {t} (n={x['n']})", x["n_unsup"], c))
+            rows_r.append((f"{NAME[m]} {t} (n={x['n']})", x["rouge_su4"], c))
+    _forest(axes[0], rows_u, "Unsupported claims per answer", "paired difference vs llama B1")
+    _forest(axes[1], rows_r, "ROUGE-SU4 (ours)", "paired difference vs llama B1")
+    fig.suptitle("By question type (test, llama3.1:8b): M1 drop (orange) vs M2k rewrite-and-keep (green)",
+                 fontsize=9, color=INK, x=0.01, ha="left")
+    _save(fig, "fig7_by_type")
+
+
+def fig_pipeline():
+    """Method overview (static diagram, no data)."""
+    from matplotlib.patches import FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(9.6, 3.0))
+    ax.set_xlim(0, 104), ax.set_ylim(0, 32), ax.axis("off")
+
+    def box(x, y, w, h, text, c=INK2, fill="white", bold=False):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2", fc=fill, ec=c, lw=1.5))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=8, color=INK,
+                fontweight="bold" if bold else "normal")
+
+    def arrow(x1, y1, x2, y2):
+        ax.annotate("", (x2, y2), (x1, y1), arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1.2))
+
+    box(1, 13, 13, 7, "question +\ngold snippets")
+    box(19, 13, 14, 7, "generator\n(qwen / llama /\nmistral, ensemble)")
+    box(38, 13, 12, 7, "split answer\ninto claims")
+    box(55, 13, 13, 7, "FILTER judge\n(Claude Sonnet)\nper claim", c=BLUE)
+    box(74, 24, 12, 6, "M1: drop", c=ORANGE)
+    box(74, 15.5, 12, 6, "M2: rewrite\nfrom evidence", c=AQUA)
+    box(74, 6, 12, 7, "nothing left?\nM1/M2: fallback\nM1k/M2k: keep", c=INK2)
+    box(90, 13, 13, 7, "EVAL judge\n(Claude Haiku)\n+ ROUGE", c=BLUE)
+    for a in [(14.6, 16.5, 18.4, 16.5), (33.6, 16.5, 37.4, 16.5), (50.6, 16.5, 54.4, 16.5)]:
+        arrow(*a)
+    for y in (27, 18.5, 9.5):
+        arrow(68.6, 16.5, 73.4, y)
+        arrow(86.6, y, 89.4, 16.5)
+    ax.text(1, 2, "Two different judges: the one that filters (Sonnet) never scores its own output. "
+            "Both were chosen on 200 hand-labelled dev claims.", fontsize=7.5, color=INK2)
+    _save(fig, "fig0_pipeline")
+
+
 if __name__ == "__main__":
+    fig_pipeline()
     fig_support_vs_rouge("test")
     fig_support_vs_rouge("dev")
     fig_b3()
     fig_m3()
+    fig_effects()
+    fig_confirm()
+    fig_judges()
+    fig_by_type()
